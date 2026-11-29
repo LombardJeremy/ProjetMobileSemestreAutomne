@@ -85,4 +85,7 @@ dependencies {
 
     // Photo picker
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // ----- Map ----- //
+    implementation("org.maplibre.gl:android-sdk:11.11.0")
 }
