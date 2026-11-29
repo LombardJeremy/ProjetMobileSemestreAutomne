@@ -81,9 +81,8 @@ dependencies {
 
     // Kotlinx Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
-
-
-
-
     // ----- Supabase ----- //
+
+    // Photo picker
+    implementation("io.coil-kt:coil-compose:2.7.0")
 }

@@ -1,7 +1,9 @@
 package com.grman.geofencing.viewmodels.zone
 
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -29,8 +31,26 @@ class CreateZoneViewModel : ViewModel() {
     var descriptionMaxLength by mutableIntStateOf(500)
 
     // Photos
-    var photoCount by mutableIntStateOf(0)
+    val maxPhotos = 3
+    val photoUris = mutableStateListOf<Uri>()
+    val remainingPhotos: Int get() = maxPhotos - photoUris.size
 
+    fun addPhotos(uris: List<Uri>) {
+        val remaining = maxPhotos - photoUris.size
+        val newUris = uris.filter { it !in photoUris } // Pas de doublons
+
+        photoUris.addAll(newUris.take(remaining)) // nbr max photos
+
+        photoUris.addAll(uris.filter { it !in photoUris }.take(remaining))
+
+        errorMessage = if (newUris.size > remaining) {
+            "Maximum $maxPhotos photos : certaines n'ont pas été ajoutées."
+        } else null
+    }
+
+    fun removePhoto(uri: Uri) {
+        photoUris.remove(uri)
+    }
 
     // Autres
     var isLoading by mutableStateOf(false)
@@ -54,11 +74,6 @@ class CreateZoneViewModel : ViewModel() {
             description = value
         }
         // todo: else -> error ? à voir
-    }
-
-    // Photos
-    fun updatePhotoCount(count: Int) {
-        photoCount = count.coerceIn(0, 3)
     }
 
     // Publish

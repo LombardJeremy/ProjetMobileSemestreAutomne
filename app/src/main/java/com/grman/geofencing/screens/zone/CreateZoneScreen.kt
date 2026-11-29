@@ -1,5 +1,8 @@
 package com.grman.geofencing.screens.zone
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +44,23 @@ fun CreateZoneScreen(
             .systemBarsPadding()
             .padding(horizontal = 24.dp)
     ) {
+
+        // Photo picker (rememberLauncherForActivityResult -> lancer activité photo picker; besoin du résultat pour les photos en List<Uri>)
+        // 2+ photo restantes -> PickMultipleVisualMedia
+        val multiPicker = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickMultipleVisualMedia(
+                maxItems = maxOf(viewModel.remainingPhotos, 2) // si en dessous de 2 ça crash donc sécu ici, maxItems = nbr de photos possible de selectionner
+            )
+        ) { uris ->
+            viewModel.addPhotos(uris)
+        }
+
+        // Une photo restante -> PickVisualMedia
+        val singlePicker = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia()
+        ) { uri ->
+            uri?.let { viewModel.addPhotos(listOf(it)) }
+        }
 
         Spacer(Modifier.height(16.dp))
 
@@ -107,8 +127,13 @@ fun CreateZoneScreen(
 
             // Photos
             ZonePhotosCard(
-                photoCount = viewModel.photoCount,
-                onAddClick = onAddPhotosClick
+                photos = viewModel.photoUris,
+                maxPhotos = viewModel.maxPhotos,
+                onAddClick = {
+                    val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    if (viewModel.remainingPhotos > 1) multiPicker.launch(request) else singlePicker.launch(request) // choix entre multi et single
+                },
+                onRemoveClick = viewModel::removePhoto
             )
 
             Spacer(Modifier.height(16.dp))

@@ -1,20 +1,28 @@
 package com.grman.geofencing.items.zone
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.FilterChip
@@ -30,9 +38,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.grman.geofencing.R
 import com.grman.geofencing.items.common.BackButton
 import com.grman.geofencing.ui.theme.GrayLabel
@@ -272,8 +283,10 @@ fun ZoneFormField(
 
 @Composable
 fun ZonePhotosCard(
-    photoCount: Int,
-    onAddClick: () -> Unit
+    photos: List<Uri>,
+    maxPhotos: Int = 3,
+    onAddClick: () -> Unit,
+    onRemoveClick: (Uri) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -287,7 +300,7 @@ fun ZonePhotosCard(
             ZoneSectionLabel("Photos") // todo: strings.xml
 
             Text(
-                text = "Facultatif · 3 max.", // todo: strings.xml
+                text = "Facultatif · $maxPhotos max.", // todo: strings.xml
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant // todo: color
             )
@@ -295,10 +308,53 @@ fun ZonePhotosCard(
 
         Spacer(Modifier.height(10.dp))
 
+        // Miniatures des photos ajoutées en row
+        if (photos.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                contentPadding = PaddingValues(end = 24.dp) // décalage pour bouton suppr pas crop
+            ) {
+
+                items(photos, key = { it.toString() }) { uri ->
+                    Box(modifier = Modifier.size(96.dp)) {
+
+                        // AsyncImage pour pouvoir charger la photo (Image peut pas charger Uri)
+                        AsyncImage(
+                            model = uri,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+
+                        // Supprimer la photo btn
+                        IconButton(
+                            onClick = { onRemoveClick(uri) },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 6.dp, y = (-6).dp)
+                                .size(24.dp)
+                                .background(Color.Black.copy(alpha = 0.7f), CircleShape)
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "Retirer la photo",
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+        }
+
         // Surface où cliquer pour ajouter les photos
         Surface(
             onClick = onAddClick,
-            enabled = photoCount < 3,
+            enabled = photos.size < maxPhotos,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface, // todo: color
@@ -323,10 +379,10 @@ fun ZonePhotosCard(
 
                 // Texte à cote de l'icone pour ajouter les photos
                 Text(
-                    text = if (photoCount == 0) {
+                    text = if (photos.isEmpty()) {
                         "Ajouter des photos du lieu" // todo: strings.xml
                     } else {
-                        "$photoCount / 3 photos ajoutées" // todo: strings.xml
+                        "${photos.size} / $maxPhotos photos ajoutées" // todo: strings.xml
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant, // todo: color
                     style = MaterialTheme.typography.bodySmall
