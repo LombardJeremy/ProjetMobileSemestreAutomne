@@ -86,4 +86,7 @@ dependencies {
 
 
     // ----- Supabase ----- //
+
+    // ----- Map ----- //
+    implementation("org.maplibre.gl:android-sdk:11.11.0")
 }
