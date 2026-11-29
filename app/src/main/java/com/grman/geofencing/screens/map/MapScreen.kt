@@ -40,6 +40,10 @@ import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.location.modes.CameraMode
+import org.maplibre.android.location.modes.RenderMode
+
 
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
@@ -167,10 +171,21 @@ fun MapScreenPreview() {
 
 @SuppressLint("MissingPermission")
 private fun enableLocation(context: Context, map: MapLibreMap, style: Style) {
+    val options = LocationComponentActivationOptions.builder(context, style)
+        .useDefaultLocationEngine(true)
+        .build()
     map.locationComponent.apply {
-        activateLocationComponent(
-            LocationComponentActivationOptions.builder(context, style).build()
-        )
+        activateLocationComponent(options)
         isLocationComponentEnabled = true
+        renderMode = RenderMode.NORMAL
+        cameraMode = CameraMode.TRACKING
+        zoomWhileTracking(15.0)
+
+        // auto center
+        lastKnownLocation?.let { loc ->
+            map.moveCamera(
+                CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), 15.0)
+            )
+        }
     }
 }
