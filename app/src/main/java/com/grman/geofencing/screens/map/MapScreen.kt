@@ -110,7 +110,7 @@ fun MapScreen(
         .setRequestId("zone_1")
         .setCircularRegion(48.4282, -71.0622, 150f) // lat, lng, rayon en mètres
         .setExpirationDuration(Geofence.NEVER_EXPIRE)
-        .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
+        .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
         .build()
 
     val request = GeofencingRequest.Builder()
