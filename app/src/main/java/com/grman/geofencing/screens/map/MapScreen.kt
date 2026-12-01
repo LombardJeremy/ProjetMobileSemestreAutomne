@@ -6,7 +6,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,10 +35,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
+import com.grman.geofencing.data.zone.NewZoneData
+import com.grman.geofencing.data.zone.PhotoData
+import com.grman.geofencing.data.zone.ZoneData
+import com.grman.geofencing.data.zone.ZoneRepository
+import com.grman.geofencing.viewmodels.map.MapViewModel
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
@@ -55,6 +60,7 @@ import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import kotlin.math.PI
@@ -69,7 +75,8 @@ private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 @Composable
 fun MapScreen(
     modifier: Modifier = Modifier,
-    onCreateZoneClick: () -> Unit = {}
+    onCreateZoneClick: () -> Unit = {},
+    viewModel: MapViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -125,13 +132,28 @@ fun MapScreen(
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
 
-    val circle = circlePolygon(48.4282, -71.0622, 1500.0)
 
-    style?.addSource(GeoJsonSource("zones", Feature.fromGeometry(circle)))
-    style?.addLayer(
-        FillLayer("zones-fill", "zones").withProperties(
-        fillColor("#3b82f6"), fillOpacity(0.25f)
-    ))
+
+    LaunchedEffect(style, viewModel.zones) {
+        val s = style ?: return@LaunchedEffect
+
+        val features = viewModel.zones.map { z ->
+            Feature.fromGeometry(circlePolygon(z.latitude, z.longitude, z.radius))
+        }
+        val collection = FeatureCollection.fromFeatures(features)
+
+        val source = s.getSourceAs<GeoJsonSource>("zones")
+        if (source == null) {
+            s.addSource(GeoJsonSource("zones", collection))
+            s.addLayer(
+                FillLayer("zones-fill", "zones").withProperties(
+                    fillColor("#3b82f6"), fillOpacity(0.25f)
+                )
+            )
+        } else {
+            source.setGeoJson(collection)
+        }
+    }
 
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -201,8 +223,15 @@ fun MapScreen(
 @Preview(showBackground = true, backgroundColor = 0xFF0A171C)
 @Composable
 fun MapScreenPreview() {
+    val fakeRepo = object : ZoneRepository {
+        override suspend fun createZone(zone: NewZoneData, photos: List<PhotoData>) {}
+        override suspend fun getZones() : List<ZoneData> {
+            return TODO("Provide the return value")
+        }
+    }
+
     GeoFencingTheme {
-        MapScreen()
+        MapScreen(viewModel = MapViewModel(fakeRepo))
     }
 }
 
@@ -239,7 +268,7 @@ class GeofenceReceiver : BroadcastReceiver() {
     }
 }
 
-fun circlePolygon(lat: Double, lng: Double, radiusMeters: Double, steps: Int = 64): Polygon {
+fun circlePolygon(lat: Double, lng: Double, radiusMeters: Int, steps: Int = 64): Polygon {
     val d = radiusMeters / 6371008.8
     val lat1 = Math.toRadians(lat)
     val lng1 = Math.toRadians(lng)

@@ -24,6 +24,7 @@ import com.grman.geofencing.data.auth.AuthRepository
 import com.grman.geofencing.data.auth.AuthState
 import com.grman.geofencing.data.zone.NewZoneData
 import com.grman.geofencing.data.zone.PhotoData
+import com.grman.geofencing.data.zone.ZoneData
 import com.grman.geofencing.data.zone.ZoneRepository
 import com.grman.geofencing.items.common.AppButton
 import com.grman.geofencing.items.zone.*
@@ -177,7 +178,11 @@ fun CreateZoneScreen(
 fun CreateZoneScreenPreview() {
     val fakeRepo = object : ZoneRepository {
         override suspend fun createZone(zone: NewZoneData, photos: List<PhotoData>) {}
+        override suspend fun getZones() : List<ZoneData> {
+            return TODO("Provide the return value")
+        }
     }
+
 
     GeoFencingTheme {
         CreateZoneScreen(viewModel = CreateZoneViewModel(fakeRepo))

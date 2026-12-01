@@ -13,5 +13,5 @@ data class ZoneData(
     val longitude: Double,
     val radius: Int,
     val photos: List<String>,
-    @SerialName("created_by") val createdBy: String
+    @SerialName("created_by") val createdBy: String? = null
 )
