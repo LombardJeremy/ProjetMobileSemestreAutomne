@@ -14,6 +14,8 @@ object Routes {
     const val MAP = "map"
     const val PROFILE = "profile"
     const val CREATE_ZONE = "create_zone"
+
+    const val ZONE_DETAILS = "zone_details/{zoneId}"
 }
 
 val bottomNavItems = listOf(
@@ -22,3 +24,5 @@ val bottomNavItems = listOf(
 )
 
 val bottomBarRoutes = setOf(Routes.MAP, Routes.PROFILE)
+
+fun zoneDetails(zoneId: String) = "zone_details/$zoneId"

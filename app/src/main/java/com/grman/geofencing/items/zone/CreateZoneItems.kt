@@ -32,7 +32,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SegmentedButtonDefaults.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +43,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.grman.geofencing.R
 import com.grman.geofencing.items.common.BackButton
 import com.grman.geofencing.ui.theme.GrayLabel
 import com.grman.geofencing.ui.theme.TealAccent
@@ -76,32 +74,6 @@ fun CreateZoneHeader(
                 text = "2/2 - Informations du lieu", //todo: strings.xml
                 style = MaterialTheme.typography.bodySmall,
                 color = TealAccent
-            )
-        }
-    }
-}
-
-@Composable
-fun ZoneDetailsHeader(
-    onBackClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Retour
-        BackButton(
-            onBackClick = onBackClick
-        )
-
-        Spacer(Modifier.width(8.dp))
-
-        // Title
-        Column {
-            Text(
-                text = "Le lieu en détail", //todo: strings.xml
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
             )
         }
     }
