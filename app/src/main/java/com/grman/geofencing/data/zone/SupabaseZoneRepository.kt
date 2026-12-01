@@ -1,10 +1,23 @@
 package com.grman.geofencing.data.zone
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.grman.geofencing.supabase
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class SupabaseZoneRepository : ZoneRepository {
@@ -44,5 +57,9 @@ class SupabaseZoneRepository : ZoneRepository {
                 createdBy = userId
             )
         )
+    }
+
+    override suspend fun getZones(): List<ZoneData> {
+        return supabase.from("zones").select().decodeList<ZoneData>();
     }
 }
