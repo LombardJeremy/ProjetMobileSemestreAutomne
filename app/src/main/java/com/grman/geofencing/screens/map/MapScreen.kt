@@ -75,7 +75,7 @@ private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 @Composable
 fun MapScreen(
     modifier: Modifier = Modifier,
-    onCreateZoneClick: () -> Unit = {},
+    onCreateZoneClick: (Double, Double) -> Unit = { _, _ -> },
     viewModel: MapViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -202,9 +202,15 @@ fun MapScreen(
             }
         )
 
+        val target = map?.cameraPosition?.target
+
         // Bouton "creer une zone"
         FloatingActionButton(
-            onClick = onCreateZoneClick,
+            onClick = {
+                val target = map?.cameraPosition?.target
+                if (target != null) {
+                    onCreateZoneClick(target.latitude, target.longitude)
+                }},
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = 20.dp),

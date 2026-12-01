@@ -41,6 +41,8 @@ fun CreateZoneScreen(
     onBackClick: () -> Unit = {},
     onModifyLocationClick: () -> Unit = {},
     onPublishSuccess: () -> Unit = {},
+    lat: Double = 0.0,
+    lng: Double = 0.0,
     viewModel: CreateZoneViewModel = viewModel()
 ) {
     Column(
@@ -51,6 +53,9 @@ fun CreateZoneScreen(
     ) {
 
         val context = LocalContext.current // pour read photo
+
+        viewModel.latitude = lat.toString();
+        viewModel.longitude = lng.toString();
 
         // Photo picker (rememberLauncherForActivityResult -> lancer activité photo picker; besoin du résultat pour les photos en List<Uri>)
         // 2+ photo restantes -> PickMultipleVisualMedia
