@@ -21,7 +21,10 @@ import com.grman.geofencing.ui.theme.GeoFencingTheme
 import com.grman.geofencing.ui.theme.TealAccent
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.google.android.gms.location.Geofence
+import com.google.android.gms.location.GeofencingEvent
+import com.google.android.gms.location.GeofencingRequest
+import com.google.android.gms.location.LocationServices
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
@@ -43,7 +50,18 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.location.modes.RenderMode
-
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.PropertyFactory.fillColor
+import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.Point
+import org.maplibre.geojson.Polygon
+import kotlin.math.PI
+import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
@@ -78,6 +96,27 @@ fun MapScreen(
         }
     }
 
+    // GeoFensing
+    val client = LocationServices.getGeofencingClient(context)
+
+    val geofence = Geofence.Builder()
+        .setRequestId("zone_1")
+        .setCircularRegion(48.4282, -71.0622, 150f) // lat, lng, rayon en mètres
+        .setExpirationDuration(Geofence.NEVER_EXPIRE)
+        .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
+        .build()
+
+    val request = GeofencingRequest.Builder()
+        .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+        .addGeofence(geofence)
+        .build()
+
+    val pendingIntent = PendingIntent.getBroadcast(
+        context, 0, Intent(context, GeofenceReceiver::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE // MUTABLE obligatoire
+    )
+    client.addGeofences(request, pendingIntent)
+
     // Map
     val mapView = remember {
         MapLibre.getInstance(context)
@@ -85,6 +124,14 @@ fun MapScreen(
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+
+    val circle = circlePolygon(48.4282, -71.0622, 1500.0)
+
+    style?.addSource(GeoJsonSource("zones", Feature.fromGeometry(circle)))
+    style?.addLayer(
+        FillLayer("zones-fill", "zones").withProperties(
+        fillColor("#3b82f6"), fillOpacity(0.25f)
+    ))
 
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -133,16 +180,6 @@ fun MapScreen(
             }
         )
 
-        // Titre par dessus la carte
-        Text(
-            "la map",
-            color = TealAccent,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-        )
-
         // Bouton "creer une zone"
         FloatingActionButton(
             onClick = onCreateZoneClick,
@@ -188,4 +225,29 @@ private fun enableLocation(context: Context, map: MapLibreMap, style: Style) {
             )
         }
     }
+}
+
+class GeofenceReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val event = GeofencingEvent.fromIntent(intent) ?: return
+        if (event.hasError()) return
+        val ids = event.triggeringGeofences?.map { it.requestId }
+        when (event.geofenceTransition) {
+            Geofence.GEOFENCE_TRANSITION_ENTER -> { /* entrée */ }
+            Geofence.GEOFENCE_TRANSITION_EXIT -> { /* sortie */ }
+        }
+    }
+}
+
+fun circlePolygon(lat: Double, lng: Double, radiusMeters: Double, steps: Int = 64): Polygon {
+    val d = radiusMeters / 6371008.8
+    val lat1 = Math.toRadians(lat)
+    val lng1 = Math.toRadians(lng)
+    val ring = (0..steps).map { i ->
+        val b = 2 * PI * i / steps
+        val lat2 = asin(sin(lat1) * cos(d) + cos(lat1) * sin(d) * cos(b))
+        val lng2 = lng1 + atan2(sin(b) * sin(d) * cos(lat1), cos(d) - sin(lat1) * sin(lat2))
+        Point.fromLngLat(Math.toDegrees(lng2), Math.toDegrees(lat2))
+    }
+    return Polygon.fromLngLats(listOf(ring))
 }
