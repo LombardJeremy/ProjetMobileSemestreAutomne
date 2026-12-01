@@ -82,6 +82,32 @@ fun CreateZoneHeader(
 }
 
 @Composable
+fun ZoneDetailsHeader(
+    onBackClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Retour
+        BackButton(
+            onBackClick = onBackClick
+        )
+
+        Spacer(Modifier.width(8.dp))
+
+        // Title
+        Column {
+            Text(
+                text = "Le lieu en détail", //todo: strings.xml
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+    }
+}
+
+@Composable
 fun ZoneLocationCard(
     locationName: String,
     latitude: String,
