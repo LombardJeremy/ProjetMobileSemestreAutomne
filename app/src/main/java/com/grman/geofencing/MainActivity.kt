@@ -1,7 +1,6 @@
 package com.grman.geofencing
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,15 +23,14 @@ import com.grman.geofencing.nav.AppRoot
 import com.grman.geofencing.ui.theme.GeoFencingTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.grman.geofencing.data.zone.Zone
-import com.grman.geofencing.screens.zone.CreateZoneScreen
+import com.grman.geofencing.data.zone.ZoneData
 import com.grman.geofencing.viewmodels.app.AppViewModel
-import com.grman.geofencing.viewmodels.auth.SignUpViewModel
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.flow.flowOf
+import io.github.jan.supabase.storage.Storage
 
 
 // Supabase
@@ -42,6 +40,7 @@ val supabase = createSupabaseClient(
 ) {
     install(Postgrest)
     install(Auth)
+    install(Storage)
 }
 
 class MainActivity : ComponentActivity() {
@@ -59,13 +58,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ZonesListTest() {
-    var zones by remember { mutableStateOf<List<Zone>>(listOf()) }
+    var zones by remember { mutableStateOf<List<ZoneData>>(listOf()) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             try {
                 zones = supabase.from("zones")
-                    .select().decodeList<Zone>()
+                    .select().decodeList<ZoneData>()
             } catch (e: Exception) {
                 error = e.message
             }

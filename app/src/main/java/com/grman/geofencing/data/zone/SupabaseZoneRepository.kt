@@ -1,0 +1,48 @@
+package com.grman.geofencing.data.zone
+
+import com.grman.geofencing.supabase
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.storage.storage
+import io.ktor.http.ContentType
+import java.util.UUID
+
+class SupabaseZoneRepository : ZoneRepository {
+
+    override suspend fun createZone(zone: NewZoneData, photos: List<PhotoData>) {
+
+        val userId = supabase.auth.currentUserOrNull()?.id ?: error("Non connecté") // get user connecté
+        val zoneId = UUID.randomUUID().toString() // random id de la zone
+        val bucket = supabase.storage.from("photo") // genre storage (ou mettre les photos)
+
+        // Upload des photos au storage
+        val urls = photos.mapIndexed { i, photo ->
+            val ext = when (photo.mimeType) { // soit png, webp, ou jpg pour le type
+                "image/png" -> "png"
+                "image/webp" -> "webp"
+                else -> "jpg"
+            }
+            val path = "$userId/$zoneId/$i.$ext" // path custom pour la retrouver dans le storage apres
+            bucket.upload(path, photo.bytes) { // upload des photos dans le storage
+                upsert = false // echoue si déjà present dans le stockage
+                contentType = ContentType.parse(photo.mimeType) // indique à supabase le type de fichier
+            }
+            bucket.publicUrl(path) // calcule l'URL d'accès direct au fichier
+        }
+
+        // Insert dans la table zones des données
+        supabase.from("zones").insert(
+            ZoneData(
+                id = zoneId,
+                name = zone.name,
+                description = zone.description,
+                type = zone.type,
+                latitude = zone.latitude,
+                longitude = zone.longitude,
+                radius = zone.radius,
+                photos = urls, // recup plus haut
+                createdBy = userId
+            )
+        )
+    }
+}

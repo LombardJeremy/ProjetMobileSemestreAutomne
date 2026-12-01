@@ -67,11 +67,8 @@ fun AppNavHost(
                 onModifyLocationClick = {
                     navController.navigate(Routes.MAP) // voir pour soit faire retour mais avec add image cétait pas bon soit route speciale map avec selection lieu
                 },
-                onAddPhotosClick = {
-                    // todo
-                },
                 onPublishSuccess = {
-                    // todo
+                    navController.popBackStack()
                 }
             )
         }

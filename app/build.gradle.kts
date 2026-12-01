@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         applicationId = "com.grman.geofencing"
-        minSdk = 27
+        minSdk = 28
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -81,6 +81,9 @@ dependencies {
 
     // Kotlinx Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
+
+    // Storage
+    implementation("io.github.jan-tennert.supabase:storage-kt")
     // ----- Supabase ----- //
 
     // Photo picker

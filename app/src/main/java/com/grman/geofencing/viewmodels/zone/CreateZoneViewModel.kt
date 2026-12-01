@@ -7,8 +7,18 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.grman.geofencing.data.zone.NewZoneData
+import com.grman.geofencing.data.zone.PhotoData
+import com.grman.geofencing.data.zone.SupabaseZoneRepository
+import com.grman.geofencing.data.zone.ZoneRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class CreateZoneViewModel : ViewModel() {
+class CreateZoneViewModel(
+    private val zoneRepository: ZoneRepository = SupabaseZoneRepository()
+) : ViewModel() {
 
     // Emplacement
     var locationName by mutableStateOf("Campus de l'UQAC")
@@ -41,8 +51,6 @@ class CreateZoneViewModel : ViewModel() {
 
         photoUris.addAll(newUris.take(remaining)) // nbr max photos
 
-        photoUris.addAll(uris.filter { it !in photoUris }.take(remaining))
-
         errorMessage = if (newUris.size > remaining) {
             "Maximum $maxPhotos photos : certaines n'ont pas été ajoutées."
         } else null
@@ -70,25 +78,52 @@ class CreateZoneViewModel : ViewModel() {
 
     // Description
     fun updateDescription(value: String) {
-        if (value.length <= 500) {
+        if (value.length <= descriptionMaxLength) {
             description = value
         }
         // todo: else -> error ? à voir
     }
 
     // Publish
-    fun publish(onSuccess: () -> Unit) {
-        if (zoneName.isBlank()) {
-            errorMessage = "Le nom de la zone est obligatoire."
-            return
-        }
+    fun publish(
+        readPhoto: (Uri) -> PhotoData, // fonction qui sait lire un Uri en PhotoData
+        onSuccess: () -> Unit
+    ) {
+        if (isLoading) return
 
-        if (description.isBlank()) {
-            errorMessage = "La description est obligatoire."
-            return
-        }
+        // Check local des données
+        if (zoneName.isBlank()) { errorMessage = "Le nom de la zone est obligatoire."; return }
+        if (description.isBlank()) { errorMessage = "La description est obligatoire."; return }
 
-        // todo: Supabase
-        onSuccess()
+        val lat = latitude.toDoubleOrNull()
+        val lng = longitude.toDoubleOrNull()
+        if (lat == null || lng == null) { errorMessage = "Emplacement invalide."; return }
+
+        isLoading = true
+        errorMessage = null
+
+        viewModelScope.launch {
+            try {
+                val photos = withContext(Dispatchers.IO) { photoUris.map(readPhoto) } // get list de photo data, IO pour pas bloquer
+
+                // Upload photos + insert dans la zones table
+                zoneRepository.createZone(
+                    NewZoneData(
+                        zoneName.trim(),
+                        description.trim(),
+                        selectedType,
+                        lat,
+                        lng,
+                        radius
+                    ),
+                    photos
+                )
+                onSuccess()
+            } catch (e: Exception) {
+                errorMessage = e.message ?: "Erreur lors de la publication"
+            } finally {
+                isLoading = false
+            }
+        }
     }
 }
