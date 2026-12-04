@@ -10,12 +10,15 @@ object Routes {
     const val WELCOME = "welcome"
     const val SIGN_UP = "sign_up"
     const val LOGIN = "login"
-
     const val MAP = "map"
     const val PROFILE = "profile"
-    const val CREATE_ZONE = "create_zone"
-
     const val ZONE_DETAILS = "zone_details/{zoneId}"
+    const val CREATE_ZONE = "create_zone"
+    const val ARG_LAT = "lat"
+    const val ARG_LNG = "lng"
+    const val CREATE_ZONE_PATTERN = "$CREATE_ZONE/{$ARG_LAT}/{$ARG_LNG}"
+
+    fun createZone(lat: Double, lng: Double) = "$CREATE_ZONE/$lat/$lng"
 }
 
 val bottomNavItems = listOf(

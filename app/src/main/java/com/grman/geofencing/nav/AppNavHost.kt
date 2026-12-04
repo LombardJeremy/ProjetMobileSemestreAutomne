@@ -52,7 +52,9 @@ fun AppNavHost(
 
         composable(Routes.MAP) {
             MapScreen(
-                onCreateZoneClick = { navController.navigate(Routes.CREATE_ZONE) }
+                onCreateZoneClick = { lat, lng ->
+                    navController.navigate(Routes.createZone(lat, lng))
+                }
             )
         }
 
@@ -60,17 +62,22 @@ fun AppNavHost(
             ProfileScreen()
         }
 
-        composable(Routes.CREATE_ZONE) {
+        composable(
+            route = Routes.CREATE_ZONE_PATTERN,
+            arguments = listOf(
+                navArgument(Routes.ARG_LAT) { type = NavType.StringType },
+                navArgument(Routes.ARG_LNG) { type = NavType.StringType }
+            )
+        ) { entry ->
+            val lat = entry.arguments?.getString(Routes.ARG_LAT)?.toDoubleOrNull() ?: 0.0
+            val lng = entry.arguments?.getString(Routes.ARG_LNG)?.toDoubleOrNull() ?: 0.0
+
             CreateZoneScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onModifyLocationClick = {
-                    navController.navigate(Routes.MAP) // voir pour soit faire retour mais avec add image cétait pas bon soit route speciale map avec selection lieu
-                },
-                onPublishSuccess = {
-                    navController.popBackStack()
-                }
+                lat = lat,
+                lng = lng,
+                onBackClick = { navController.popBackStack() },
+                onModifyLocationClick = { navController.popBackStack() },
+                onPublishSuccess = { navController.popBackStack() }
             )
         }
 

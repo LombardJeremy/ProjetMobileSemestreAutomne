@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -54,8 +55,10 @@ fun CreateZoneScreen(
 
         val context = LocalContext.current // pour read photo
 
-        viewModel.latitude = lat.toString();
-        viewModel.longitude = lng.toString();
+        LaunchedEffect(lat, lng) {
+            viewModel.latitude = lat.toString()
+            viewModel.longitude = lng.toString()
+        }
 
         // Photo picker (rememberLauncherForActivityResult -> lancer activité photo picker; besoin du résultat pour les photos en List<Uri>)
         // 2+ photo restantes -> PickMultipleVisualMedia
