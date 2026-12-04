@@ -1,13 +1,24 @@
 package com.grman.geofencing.manager
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.google.android.gms.location.Geofence
+import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
+import com.grman.geofencing.MainActivity
 import com.grman.geofencing.data.zone.ZoneData
 import com.grman.geofencing.screens.map.GeofenceReceiver
 
@@ -57,5 +68,50 @@ object GeofenceManager {
                 .addOnSuccessListener { Log.d(TAG, "${geofences.size} zone(s) enregistrée(s)") }
                 .addOnFailureListener { Log.e(TAG, "Échec addGeofences", it) }
         }
+    }
+}
+
+class GeofenceReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val event = GeofencingEvent.fromIntent(intent) ?: return
+        if (event.hasError()) {
+            Log.e(TAG, "Erreur geofence code=${event.errorCode}")
+            return
+        }
+        if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
+
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        event.triggeringGeofences?.forEach { g ->
+            val name = prefs.getString(g.requestId, "Zone") ?: "Zone"
+            Log.d(TAG, "ENTRÉE dans $name")
+            showNotification(context, g.requestId.hashCode(), name)
+        }
+    }
+
+    private fun showNotification(context: Context, id: Int, zoneName: String) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Zones", NotificationManager.IMPORTANCE_HIGH)
+            )
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val open = PendingIntent.getActivity(
+            context, 0, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val notif = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_map)
+            .setContentTitle("Zone à proximité")
+            .setContentText("Tu viens d'entrer dans « $zoneName »")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        NotificationManagerCompat.from(context).notify(id, notif)
     }
 }
