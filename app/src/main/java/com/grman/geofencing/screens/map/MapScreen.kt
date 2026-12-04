@@ -362,7 +362,7 @@ fun MapScreenPreview() {
     }
 
     val fakeRepo2 = object : VisitRepository {
-        override suspend fun markVisited(zoneId: String) { TODO("Not yet implemented") }
+        override suspend fun markVisited(zoneId: String) : Boolean { TODO("Not yet implemented") }
         override suspend fun getVisitedZoneIds(): List<String> { TODO("Not yet implemented") }
     }
 

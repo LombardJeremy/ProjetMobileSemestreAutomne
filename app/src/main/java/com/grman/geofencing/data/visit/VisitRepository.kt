@@ -10,6 +10,6 @@ object VisitEvents {
 
 interface VisitRepository
 {
-    suspend fun markVisited(zoneId : String)
+    suspend fun markVisited(zoneId : String) : Boolean // true si c la 1ere visite (utile pour notif)
     suspend fun getVisitedZoneIds() : List<String>
 }

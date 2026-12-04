@@ -37,11 +37,6 @@ class GeofenceReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val zones = event.triggeringGeofences.orEmpty()
 
-        zones.forEach { g ->
-            val name = prefs.getString(g.requestId, "Zone") ?: "Zone"
-            showNotification(context, g.requestId.hashCode(), name)
-        }
-
         // Enregistrer les visites (sans que le systeme tue le receiver -> async)
         val pending = goAsync()
 
@@ -49,12 +44,21 @@ class GeofenceReceiver : BroadcastReceiver() {
             try {
                 supabase.auth.awaitInitialization() // session chargée depuis le stockage (surtout si app pas lancée)
                 val repo = SupabaseVisitRepository()
-                zones.forEach { repo.markVisited(it.requestId) }
+
+                zones.forEach { g ->
+                    val isNew = repo.markVisited(g.requestId) // marquer zone comme visitée dans supabase
+                    if (isNew) {
+                        val name = prefs.getString(g.requestId, "Zone") ?: "Zone"
+                        showNotification(context, g.requestId.hashCode(), name) // Notif si 1ere visite seulement
+                    }
+                }
             } finally {
                 pending.finish()
             }
         }
 
+        // Limite de la coroutine : hors-ligne -> on peut pas recup le isNew de mark visited donc pas de notif
+        // visite enregistrée et notifiée à la prochaine entrée avec du réseau
     }
 
     private fun showNotification(context: Context, id: Int, zoneName: String) {
