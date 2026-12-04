@@ -20,7 +20,6 @@ import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import com.grman.geofencing.MainActivity
 import com.grman.geofencing.data.zone.ZoneData
-import com.grman.geofencing.screens.map.GeofenceReceiver
 
 private const val TAG = "GEOFENCE"
 private const val PREFS = "geofence_names"

@@ -6,12 +6,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.grman.geofencing.screens.auth.LoginScreen
 import com.grman.geofencing.screens.auth.SignUpScreen
 import com.grman.geofencing.screens.auth.WelcomeScreen
-import com.grman.geofencing.nav.Routes
 import com.grman.geofencing.screens.map.MapScreen
 import com.grman.geofencing.screens.profile.ProfileScreen
 import com.grman.geofencing.screens.zone.CreateZoneScreen

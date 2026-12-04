@@ -20,7 +20,6 @@ import com.grman.geofencing.ui.theme.GeoFencingTheme
 import com.grman.geofencing.ui.theme.TealAccent
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -39,12 +38,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
-import com.google.android.gms.location.GeofencingRequest
-import com.google.android.gms.location.LocationServices
 import com.grman.geofencing.data.zone.NewZoneData
 import com.grman.geofencing.data.zone.PhotoData
 import com.grman.geofencing.data.zone.ZoneData
 import com.grman.geofencing.data.zone.ZoneRepository
+import com.grman.geofencing.manager.GeofenceManager
 import com.grman.geofencing.viewmodels.map.MapViewModel
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -76,8 +74,8 @@ private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 @Composable
 fun MapScreen(
     modifier: Modifier = Modifier,
-    onCreateZoneClick: (Double, Double) -> Unit = { _, _ -> },
-    viewModel: MapViewModel = viewModel()
+    viewModel: MapViewModel = viewModel(),
+    onCreateZoneClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -134,6 +132,16 @@ fun MapScreen(
         else requestBackground()
     }
 
+    // register zones
+    LaunchedEffect(hasLocation, viewModel.zones) {
+        if (hasLocation) GeofenceManager.register(context, viewModel.zones)
+    }
+
+    // recharge lorsqu'on revient sur la page
+    LaunchedEffect(Unit) { viewModel.loadZones() }
+
+
+    /* old version
     val client = LocationServices.getGeofencingClient(context)
 
     val geofence = Geofence.Builder()
@@ -153,6 +161,7 @@ fun MapScreen(
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE // MUTABLE obligatoire
     )
     client.addGeofences(request, pendingIntent)
+    */
 
     // Map
     val mapView = remember {
@@ -239,7 +248,7 @@ fun MapScreen(
             onClick = {
                 val target = map?.cameraPosition?.target
                 if (target != null) {
-                    onCreateZoneClick(target.latitude, target.longitude)
+                    onCreateZoneClick()
                 }},
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -287,18 +296,6 @@ private fun enableLocation(context: Context, map: MapLibreMap, style: Style) {
             map.moveCamera(
                 CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), 15.0)
             )
-        }
-    }
-}
-
-class GeofenceReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        val event = GeofencingEvent.fromIntent(intent) ?: return
-        if (event.hasError()) return
-        val ids = event.triggeringGeofences?.map { it.requestId }
-        when (event.geofenceTransition) {
-            Geofence.GEOFENCE_TRANSITION_ENTER -> { /* entrée */ }
-            Geofence.GEOFENCE_TRANSITION_EXIT -> { /* sortie */ }
         }
     }
 }
