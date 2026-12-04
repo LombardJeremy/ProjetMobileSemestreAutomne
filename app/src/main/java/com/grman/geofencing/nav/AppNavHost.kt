@@ -3,9 +3,11 @@ package com.grman.geofencing.nav
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.grman.geofencing.screens.auth.LoginScreen
 import com.grman.geofencing.screens.auth.SignUpScreen
 import com.grman.geofencing.screens.auth.WelcomeScreen
@@ -13,6 +15,7 @@ import com.grman.geofencing.nav.Routes
 import com.grman.geofencing.screens.map.MapScreen
 import com.grman.geofencing.screens.profile.ProfileScreen
 import com.grman.geofencing.screens.zone.CreateZoneScreen
+import com.grman.geofencing.screens.zone.ZoneDetailsScreen
 
 @Composable
 fun AppNavHost(
@@ -70,6 +73,16 @@ fun AppNavHost(
                 onPublishSuccess = {
                     navController.popBackStack()
                 }
+            )
+        }
+
+        composable(
+            route = Routes.ZONE_DETAILS,
+            arguments = listOf(navArgument("zoneId") { type = NavType.StringType })
+        ) { entry ->
+            ZoneDetailsScreen(
+                zoneId = entry.arguments?.getString("zoneId").orEmpty(),
+                onBackClick = { navController.popBackStack() }
             )
         }
     }

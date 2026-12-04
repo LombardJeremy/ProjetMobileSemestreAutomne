@@ -183,9 +183,8 @@ fun CreateZoneScreen(
 fun CreateZoneScreenPreview() {
     val fakeRepo = object : ZoneRepository {
         override suspend fun createZone(zone: NewZoneData, photos: List<PhotoData>) {}
-        override suspend fun getZones() : List<ZoneData> {
-            return TODO("Provide the return value")
-        }
+        override suspend fun getZones() : List<ZoneData> = TODO()
+        override suspend fun getZone(id: String): ZoneData = TODO()
     }
 
 

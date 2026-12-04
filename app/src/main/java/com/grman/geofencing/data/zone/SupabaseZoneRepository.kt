@@ -62,4 +62,10 @@ class SupabaseZoneRepository : ZoneRepository {
     override suspend fun getZones(): List<ZoneData> {
         return supabase.from("zones").select().decodeList<ZoneData>();
     }
+
+    override suspend fun getZone(id: String): ZoneData {
+        return supabase.from("zones")
+            .select { filter { eq("id", id) } }
+            .decodeSingle<ZoneData>()
+    }
 }
