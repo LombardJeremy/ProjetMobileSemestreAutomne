@@ -14,6 +14,7 @@ import com.grman.geofencing.screens.map.MapScreen
 import com.grman.geofencing.screens.profile.ProfileScreen
 import com.grman.geofencing.screens.zone.CreateZoneScreen
 import com.grman.geofencing.screens.zone.ZoneDetailsScreen
+import com.grman.geofencing.nav.zoneDetails
 
 @Composable
 fun AppNavHost(
@@ -52,9 +53,8 @@ fun AppNavHost(
 
         composable(Routes.MAP) {
             MapScreen(
-                onCreateZoneClick = { lat, lng ->
-                    navController.navigate(Routes.createZone(lat, lng))
-                }
+                onCreateZoneClick = { lat, lng -> navController.navigate(Routes.createZone(lat, lng)) },
+                onZoneClick = { id -> navController.navigate(zoneDetails(id)) }
             )
         }
 

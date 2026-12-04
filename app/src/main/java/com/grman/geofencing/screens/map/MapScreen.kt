@@ -34,6 +34,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.grman.geofencing.data.visit.VisitRepository
 import com.grman.geofencing.data.zone.NewZoneData
 import com.grman.geofencing.data.zone.PhotoData
 import com.grman.geofencing.data.zone.ZoneData
@@ -48,8 +49,10 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.location.modes.RenderMode
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
@@ -66,12 +69,17 @@ import kotlin.math.sin
 
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
+// Constantes pour les dessins des zones différentes
+private const val SOURCE_ZONES = "zones"
+private const val LAYER_VISITED = "zones-visited"
+private const val LAYER_LOCKED = "zones-locked"
 
 @Composable
 fun MapScreen(
     modifier: Modifier = Modifier,
     viewModel: MapViewModel = viewModel(),
-    onCreateZoneClick: (Double, Double) -> Unit = { _, _ -> }
+    onCreateZoneClick: (Double, Double) -> Unit = { _, _ -> },
+    onZoneClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -98,7 +106,7 @@ fun MapScreen(
         }
     }
 
-    // GeoFensing
+    // GeoFencing
 
     // Arriere plan (trouvé sur internet aucune idée de si ca marche)
     val bgLauncher = rememberLauncherForActivityResult(
@@ -168,22 +176,37 @@ fun MapScreen(
     var style by remember { mutableStateOf<Style?>(null) }
 
 
-
-    LaunchedEffect(style, viewModel.zones) {
+    // Dessin des zones
+    LaunchedEffect(style, viewModel.zones, viewModel.visitedIds) {
         val s = style ?: return@LaunchedEffect
 
+        // Feature avec cercle + localisation + zone id + bool visited
         val features = viewModel.zones.map { z ->
-            Feature.fromGeometry(circlePolygon(z.latitude, z.longitude, z.radius))
+            Feature.fromGeometry(circlePolygon(z.latitude, z.longitude, z.radius)).apply {
+                addStringProperty("id", z.id)
+                addBooleanProperty("visited", z.id in viewModel.visitedIds)
+            }
         }
+
         val collection = FeatureCollection.fromFeatures(features)
 
         val source = s.getSourceAs<GeoJsonSource>("zones")
         if (source == null) {
             s.addSource(GeoJsonSource("zones", collection))
+
+
+            // Zones non découvertes : grises
             s.addLayer(
-                FillLayer("zones-fill", "zones").withProperties(
-                    fillColor("#3b82f6"), fillOpacity(0.25f)
-                )
+                FillLayer(LAYER_LOCKED, SOURCE_ZONES)
+                    .withFilter(Expression.eq(Expression.get("visited"), Expression.literal(false)))
+                    .withProperties(fillColor("#9ca3af"), fillOpacity(0.2f))
+            )
+
+            // Zones découvertes : bleues
+            s.addLayer(
+                FillLayer(LAYER_VISITED, SOURCE_ZONES)
+                    .withFilter(Expression.eq(Expression.get("visited"), Expression.literal(true)))
+                    .withProperties(fillColor("#3b82f6"), fillOpacity(0.35f))
             )
         } else {
             source.setGeoJson(collection)
@@ -272,16 +295,29 @@ fun MapScreenPreview() {
         override suspend fun getZone(id: String): ZoneData = TODO()
     }
 
+    val fakeRepo2 = object : VisitRepository {
+        override suspend fun markVisited(zoneId: String) { TODO("Not yet implemented") }
+        override suspend fun getVisitedZoneIds(): List<String> { TODO("Not yet implemented") }
+    }
+
     GeoFencingTheme {
-        MapScreen(viewModel = MapViewModel(fakeRepo))
+        MapScreen(viewModel = MapViewModel(fakeRepo, fakeRepo2))
     }
 }
 
 @SuppressLint("MissingPermission")
 private fun enableLocation(context: Context, map: MapLibreMap, style: Style) {
+
+    val locationOptions = LocationComponentOptions.builder(context)
+        .accuracyAlpha(0f) // cache le cercle de précision gris pas beau
+        .build()
+
+
     val options = LocationComponentActivationOptions.builder(context, style)
+        .locationComponentOptions(locationOptions)
         .useDefaultLocationEngine(true)
         .build()
+
     map.locationComponent.apply {
         activateLocationComponent(options)
         isLocationComponentEnabled = true
