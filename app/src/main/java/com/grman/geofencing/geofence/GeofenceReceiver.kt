@@ -1,7 +1,6 @@
-package com.grman.geofencing.manager
+package com.grman.geofencing.geofence
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -16,75 +15,46 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
-import com.google.android.gms.location.GeofencingRequest
-import com.google.android.gms.location.LocationServices
 import com.grman.geofencing.MainActivity
-import com.grman.geofencing.data.zone.ZoneData
-
-private const val TAG = "GEOFENCE"
-private const val PREFS = "geofence_names"
-private const val CHANNEL_ID = "zones"
-
-object GeofenceManager {
-    private fun pendingIntent(context: Context): PendingIntent =
-        PendingIntent.getBroadcast(
-            context.applicationContext, 0,
-            Intent(context.applicationContext, GeofenceReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-        )
-    @SuppressLint("MissingPermission")
-    fun register(context: Context, zones: List<ZoneData>) {
-        if (zones.isEmpty()) return
-        val app = context.applicationContext
-        val client = LocationServices.getGeofencingClient(app)
-        val pi = pendingIntent(app)
-
-        // Limite Android : 100 geofences par app
-        val limited = zones.take(100)
-
-        // Le receiver ne reçoit que l'id : on garde id -> nom pour la notification
-        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
-            clear()
-            limited.forEach { putString(it.id, it.name) }
-        }.apply()
-
-        val geofences = limited.map { z ->
-            Geofence.Builder()
-                .setRequestId(z.id)
-                .setCircularRegion(z.latitude, z.longitude, z.radius.toFloat().coerceAtLeast(100f))
-                .setExpirationDuration(Geofence.NEVER_EXPIRE)
-                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
-                .build()
-        }
-        val request = GeofencingRequest.Builder()
-            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER) // notifie aussi si on est déjà dedans
-            .addGeofences(geofences)
-            .build()
-
-        // On retire les anciens puis on réenregistre la liste à jour
-        client.removeGeofences(pi).addOnCompleteListener {
-            client.addGeofences(request, pi)
-                .addOnSuccessListener { Log.d(TAG, "${geofences.size} zone(s) enregistrée(s)") }
-                .addOnFailureListener { Log.e(TAG, "Échec addGeofences", it) }
-        }
-    }
-}
+import com.grman.geofencing.data.visit.SupabaseVisitRepository
+import com.grman.geofencing.supabase
+import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class GeofenceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
+
         if (event.hasError()) {
             Log.e(TAG, "Erreur geofence code=${event.errorCode}")
             return
         }
+
         if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
 
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        event.triggeringGeofences?.forEach { g ->
+        val zones = event.triggeringGeofences.orEmpty()
+
+        zones.forEach { g ->
             val name = prefs.getString(g.requestId, "Zone") ?: "Zone"
-            Log.d(TAG, "ENTRÉE dans $name")
             showNotification(context, g.requestId.hashCode(), name)
         }
+
+        // Enregistrer les visites (sans que le systeme tue le receiver -> async)
+        val pending = goAsync()
+
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                supabase.auth.awaitInitialization() // session chargée depuis le stockage (surtout si app pas lancée)
+                val repo = SupabaseVisitRepository()
+                zones.forEach { repo.markVisited(it.requestId) }
+            } finally {
+                pending.finish()
+            }
+        }
+
     }
 
     private fun showNotification(context: Context, id: Int, zoneName: String) {

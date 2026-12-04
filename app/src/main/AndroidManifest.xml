@@ -19,7 +19,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GeoFencing">
         <receiver
-            android:name=".manager.GeofenceReceiver"
+            android:name=".geofence.GeofenceReceiver"
             android:exported="false" />
         <activity
             android:name=".MainActivity"

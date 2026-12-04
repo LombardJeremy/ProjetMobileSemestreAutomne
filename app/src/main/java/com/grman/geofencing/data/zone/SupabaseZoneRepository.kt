@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.grman.geofencing.data.visit.VisitData
 import com.grman.geofencing.supabase
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -57,6 +58,9 @@ class SupabaseZoneRepository : ZoneRepository {
                 createdBy = userId
             )
         )
+
+        // Zone crée par l'user donc déjà visitée par lui
+        supabase.from("zone_visits").insert(VisitData(zoneId))
     }
 
     override suspend fun getZones(): List<ZoneData> {

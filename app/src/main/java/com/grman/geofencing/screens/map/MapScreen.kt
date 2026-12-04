@@ -20,9 +20,7 @@ import com.grman.geofencing.ui.theme.GeoFencingTheme
 import com.grman.geofencing.ui.theme.TealAccent
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,13 +34,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.google.android.gms.location.Geofence
-import com.google.android.gms.location.GeofencingEvent
 import com.grman.geofencing.data.zone.NewZoneData
 import com.grman.geofencing.data.zone.PhotoData
 import com.grman.geofencing.data.zone.ZoneData
 import com.grman.geofencing.data.zone.ZoneRepository
-import com.grman.geofencing.manager.GeofenceManager
+import com.grman.geofencing.geofence.GeofenceManager
 import com.grman.geofencing.viewmodels.map.MapViewModel
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
