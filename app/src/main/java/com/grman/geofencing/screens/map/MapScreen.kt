@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -241,6 +242,29 @@ fun MapScreen(
         if (hasLocation) enableLocation(context, m, s)
     }
 
+    // Listener de clic pour savoir si c sur une zone -> ouvrir zone details
+    val currentOnZoneClick by rememberUpdatedState(onZoneClick)
+
+    DisposableEffect(map) {
+        val m = map ?: return@DisposableEffect onDispose {}
+
+        val listener = MapLibreMap.OnMapClickListener { latLng ->
+            val point = m.projection.toScreenLocation(latLng) // point d'écran du clic
+
+            // on cherche dans les deux calques : bleu et gris (à voir si on veut que visited apres)
+            val feature = m.queryRenderedFeatures(point, LAYER_VISITED, LAYER_LOCKED)
+                .firstOrNull()
+                ?: return@OnMapClickListener false
+
+            // on zone click avec zone id ?
+            feature.getStringProperty("id")?.let { currentOnZoneClick(it) }
+            true
+        }
+
+        m.addOnMapClickListener(listener)
+        onDispose { m.removeOnMapClickListener(listener) }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
 
         // Caarte en fond
@@ -286,25 +310,6 @@ fun MapScreen(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0A171C)
-@Composable
-fun MapScreenPreview() {
-    val fakeRepo = object : ZoneRepository {
-        override suspend fun createZone(zone: NewZoneData, photos: List<PhotoData>) {}
-        override suspend fun getZones() : List<ZoneData> = TODO()
-        override suspend fun getZone(id: String): ZoneData = TODO()
-    }
-
-    val fakeRepo2 = object : VisitRepository {
-        override suspend fun markVisited(zoneId: String) { TODO("Not yet implemented") }
-        override suspend fun getVisitedZoneIds(): List<String> { TODO("Not yet implemented") }
-    }
-
-    GeoFencingTheme {
-        MapScreen(viewModel = MapViewModel(fakeRepo, fakeRepo2))
-    }
-}
-
 @SuppressLint("MissingPermission")
 private fun enableLocation(context: Context, map: MapLibreMap, style: Style) {
 
@@ -345,4 +350,23 @@ fun circlePolygon(lat: Double, lng: Double, radiusMeters: Int, steps: Int = 64):
         Point.fromLngLat(Math.toDegrees(lng2), Math.toDegrees(lat2))
     }
     return Polygon.fromLngLats(listOf(ring))
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF0A171C)
+@Composable
+fun MapScreenPreview() {
+    val fakeRepo = object : ZoneRepository {
+        override suspend fun createZone(zone: NewZoneData, photos: List<PhotoData>) {}
+        override suspend fun getZones() : List<ZoneData> = TODO()
+        override suspend fun getZone(id: String): ZoneData = TODO()
+    }
+
+    val fakeRepo2 = object : VisitRepository {
+        override suspend fun markVisited(zoneId: String) { TODO("Not yet implemented") }
+        override suspend fun getVisitedZoneIds(): List<String> { TODO("Not yet implemented") }
+    }
+
+    GeoFencingTheme {
+        MapScreen(viewModel = MapViewModel(fakeRepo, fakeRepo2))
+    }
 }
