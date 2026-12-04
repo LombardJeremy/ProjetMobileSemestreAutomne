@@ -25,6 +25,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
@@ -104,6 +105,35 @@ fun MapScreen(
     }
 
     // GeoFensing
+
+    // Arriere plan (trouvé sur internet aucune idée de si ca marche)
+    val bgLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* if false, le geofencing marchera seulement app ouverte */ }
+
+    // fct pour les notif et l'arriere plan de l'app
+    fun requestBackground() {
+        if (Build.VERSION.SDK_INT >= 29 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+    }
+
+    // Notifications, puis arrière-plan rien de deconnant
+    val notifLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { requestBackground() }
+
+    // test de notif pour quand tu rentres dans une zone
+    LaunchedEffect(hasLocation) {
+        if (!hasLocation) return@LaunchedEffect
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else requestBackground()
+    }
+
     val client = LocationServices.getGeofencingClient(context)
 
     val geofence = Geofence.Builder()
