@@ -78,6 +78,9 @@ import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
+
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
 
@@ -158,7 +161,7 @@ fun MapScreen(
     LaunchedEffect(Unit) {
         while (true) {
             viewModel.loadZones()
-            delay(30_000) // toutes les 30 s
+            delay(30.seconds)
         }
     }
 

@@ -21,7 +21,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -70,6 +72,7 @@ fun ZoneDetailsHeader(
 @Composable
 fun ZoneDetailsContent(
     zone: ZoneData,
+    isVisited: Boolean,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.verticalScroll(rememberScrollState())) {
@@ -80,8 +83,11 @@ fun ZoneDetailsContent(
 
         Spacer(Modifier.height(16.dp))
 
-        // Type
-        ZoneTypeBadge(zone.type)
+        // Type + état de visite
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ZoneTypeBadge(zone.type)
+            ZoneVisitedBadge(isVisited)
+        }
 
         Spacer(Modifier.height(12.dp))
 
@@ -268,4 +274,33 @@ fun ZoneRadiusText(radius: Int) {
         style = MaterialTheme.typography.labelSmall,
         color = TealAccent
     )
+}
+
+// Petit badge : zone découverte ou pas encore
+@Composable
+fun ZoneVisitedBadge(visited: Boolean) {
+    val color = if (visited) TealAccent else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = color.copy(alpha = 0.15f)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (visited) Icons.Filled.CheckCircle else Icons.Filled.Lock,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = if (visited) "Déjà découverte" else "Pas encore découverte", // todo: strings.xml
+                style = MaterialTheme.typography.labelMedium,
+                color = color
+            )
+        }
+    }
 }

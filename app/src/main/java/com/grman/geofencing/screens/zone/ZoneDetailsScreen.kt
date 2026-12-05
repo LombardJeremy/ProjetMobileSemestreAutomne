@@ -64,6 +64,7 @@ fun ZoneDetailsScreen(
 
             zone != null -> ZoneDetailsContent(
                 zone = zone,
+                isVisited = viewModel.isVisited,
                 modifier = Modifier.weight(1f)
             )
 
@@ -91,7 +92,7 @@ fun ZoneDetailsScreenPreview() {
 
     GeoFencingTheme {
         Column(Modifier.systemBarsPadding().padding(horizontal = 24.dp)) {
-            ZoneDetailsContent(zone = fakeZone)
+            ZoneDetailsContent(zone = fakeZone, isVisited = true)
         }
     }
 }
