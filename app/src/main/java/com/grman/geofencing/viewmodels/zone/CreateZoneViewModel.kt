@@ -21,7 +21,7 @@ class CreateZoneViewModel(
 ) : ViewModel() {
 
     // Emplacement
-    var locationName by mutableStateOf("Campus de l'UQAC")
+    var locationName by mutableStateOf("Nouvelle zone")
 
     var latitude by mutableStateOf("48.4201")
 
@@ -32,11 +32,9 @@ class CreateZoneViewModel(
     // Informations de la zone
     var selectedType by mutableStateOf("Autre")
 
-    var zoneName by mutableStateOf("Campus de l'UQAC")
+    var zoneName by mutableStateOf("Nouvelle zone")
 
-    var description by mutableStateOf(
-        "Un point de rencontre sur le campus de l'UQAC. " +
-                "Une nouvelle zone à découvrir à Chicoutimi.")
+    var description by mutableStateOf("Décris cet endroit...")
 
     var descriptionMaxLength by mutableIntStateOf(500)
 
@@ -73,6 +71,7 @@ class CreateZoneViewModel(
     // Nom
     fun updateName(name: String) {
         zoneName = name
+        locationName = name.ifBlank { "Nouvelle zone" }
         errorMessage = null
     }
 

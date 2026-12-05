@@ -70,11 +70,13 @@ fun CreateZoneHeader(
                 color = MaterialTheme.colorScheme.onBackground
             )
 
+            /*
             Text(
                 text = "2/2 - Informations du lieu", //todo: strings.xml
                 style = MaterialTheme.typography.bodySmall,
                 color = TealAccent
             )
+            */
         }
     }
 }

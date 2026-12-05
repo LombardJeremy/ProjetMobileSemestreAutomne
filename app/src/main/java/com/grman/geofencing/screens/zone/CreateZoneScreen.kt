@@ -119,10 +119,10 @@ fun CreateZoneScreen(
 
             // Nom
             ZoneFormField(
-                label = "Nom de la zone",
+                label = "Nom de la zone", // todo: strings.xml
                 value = viewModel.zoneName,
                 onValueChange = viewModel::updateName,
-                placeholder = "Ex : Campus de l'UQAC", // todo: strings.xml
+                placeholder = viewModel.zoneName,
                 singleLine = true
             )
 
@@ -130,10 +130,10 @@ fun CreateZoneScreen(
 
             // Description
             ZoneFormField(
-                label = "Description",
+                label = "Description", // todo: strings.xml
                 value = viewModel.description,
                 onValueChange = viewModel::updateDescription,
-                placeholder = "Décris cet endroit...", // todo: strings.xml
+                placeholder = viewModel.description,
                 singleLine = false,
                 maxLength = viewModel.descriptionMaxLength
             )
