@@ -154,8 +154,13 @@ fun MapScreen(
         if (hasLocation) GeofenceManager.register(context, viewModel.zones)
     }
 
-    // recharge lorsqu'on revient sur la page
-    LaunchedEffect(Unit) { viewModel.loadZones() }
+    // recharge lorsqu'on revient sur la page + avec delai si y'a des nouvelles zones
+    LaunchedEffect(Unit) {
+        while (true) {
+            viewModel.loadZones()
+            delay(30_000) // toutes les 30 s
+        }
+    }
 
 
     /* old version
