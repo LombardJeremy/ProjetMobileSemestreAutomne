@@ -27,6 +27,7 @@ import com.grman.geofencing.data.zone.NewZoneData
 import com.grman.geofencing.data.zone.PhotoData
 import com.grman.geofencing.data.zone.ZoneData
 import com.grman.geofencing.data.zone.ZoneRepository
+import com.grman.geofencing.data.zone.defaultZoneTypeStyle
 import com.grman.geofencing.items.common.AppButton
 import com.grman.geofencing.items.zone.*
 import com.grman.geofencing.screens.profile.ProfileScreen
@@ -35,12 +36,12 @@ import com.grman.geofencing.viewmodels.profile.ProfileViewModel
 import com.grman.geofencing.viewmodels.zone.CreateZoneViewModel
 import kotlinx.coroutines.flow.flowOf
 import com.grman.geofencing.data.zone.readPhoto
+import com.grman.geofencing.data.zone.zoneTypeStyles
 
 @Composable
 fun CreateZoneScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
-    onModifyLocationClick: () -> Unit = {},
     onPublishSuccess: () -> Unit = {},
     lat: Double = 0.0,
     lng: Double = 0.0,
@@ -93,14 +94,37 @@ fun CreateZoneScreen(
 
             Spacer(Modifier.height(20.dp))
 
-            // Emplacement
-            ZoneLocationCard(
-                locationName = viewModel.locationName,
-                latitude = viewModel.latitude,
-                longitude = viewModel.longitude,
-                radius = viewModel.radius,
-                onModifyClick = onModifyLocationClick
-            )
+            // Aperçu carte + rayon (si pos)
+            val lat = viewModel.latitude.toDoubleOrNull()
+            val lng = viewModel.longitude.toDoubleOrNull()
+
+            if (lat != null && lng != null) {
+
+                // Preview de la map avec zone qui prend 70%
+                ZoneMapPreview(
+                    latitude = lat,
+                    longitude = lng,
+                    radius = viewModel.radius,
+                    color = zoneTypeStyles.firstOrNull { it.type == viewModel.selectedType }?.color
+                        ?: defaultZoneTypeStyle.color
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                // Coordonnées
+                ZoneCoordinatesText(latitude = lat, longitude = lng)
+
+                Spacer(Modifier.height(8.dp))
+
+                // Slider de rayon
+                ZoneRadiusSlider(
+                    radius = viewModel.radius,
+                    minRadius = viewModel.minRadius,
+                    maxRadius = viewModel.maxRadius,
+                    step = viewModel.radiusStep,
+                    onRadiusChange = viewModel::updateRadius
+                )
+            }
 
             Spacer(Modifier.height(24.dp))
 
@@ -122,7 +146,7 @@ fun CreateZoneScreen(
                 label = "Nom de la zone", // todo: strings.xml
                 value = viewModel.zoneName,
                 onValueChange = viewModel::updateName,
-                placeholder = viewModel.zoneName,
+                placeholder = "Nouvelle zone", // todo: strings.xml
                 singleLine = true
             )
 
@@ -133,7 +157,7 @@ fun CreateZoneScreen(
                 label = "Description", // todo: strings.xml
                 value = viewModel.description,
                 onValueChange = viewModel::updateDescription,
-                placeholder = viewModel.description,
+                placeholder = "Décris cet endroit...", // todo: strings.xml
                 singleLine = false,
                 maxLength = viewModel.descriptionMaxLength
             )

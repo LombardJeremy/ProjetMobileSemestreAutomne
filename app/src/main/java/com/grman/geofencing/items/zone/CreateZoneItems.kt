@@ -46,6 +46,46 @@ import coil.compose.AsyncImage
 import com.grman.geofencing.items.common.BackButton
 import com.grman.geofencing.ui.theme.GrayLabel
 import com.grman.geofencing.ui.theme.TealAccent
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.grman.geofencing.data.zone.defaultZoneTypeStyle
+import com.grman.geofencing.screens.map.circlePolygon
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleRadius
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.fillColor
+import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
+import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.Point
+import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.ln
+import kotlin.math.roundToInt
 
 @Composable
 fun CreateZoneHeader(
@@ -403,5 +443,196 @@ fun ZoneErrorMessage(
         color = Color(0xFFFF6B6B), // todo: color
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center
+    )
+}
+
+// Valeurs pour preview de map libre (pareil que dans MapScreen globalement)
+private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
+private val PREVIEW_HEIGHT = 200.dp
+
+private const val SRC_CIRCLE = "preview-circle"
+private const val SRC_CENTER = "preview-center"
+private const val LAYER_FILL = "preview-fill"
+private const val LAYER_LINE = "preview-line"
+private const val LAYER_DOT = "preview-dot"
+
+// Zoom pour que le cercle occupe ~70 % de la hauteur de l'aperçu.
+// À zoom z : mètres par pixel = 78271.517 * cos(lat) / 2^z  (MapLibre, tuiles 512 px)
+private fun zoomForRadius(radiusMeters: Int, lat: Double): Double {
+    val targetPx = PREVIEW_HEIGHT.value * 0.35                // rayon voulu en pixels
+    val metersPerPx = radiusMeters / targetPx
+    val zoom = ln(78271.517 * cos(Math.toRadians(lat)) / metersPerPx) / ln(2.0) // calcule du zoom de la map pour avoir la taille précise
+    return zoom.coerceIn(3.0, 19.0)
+}
+
+// Aperçu de la carte : zone + rayon, non déplaçable
+@Composable
+fun ZoneMapPreview(
+    latitude: Double,
+    longitude: Double,
+    radius: Int,
+    modifier: Modifier = Modifier,
+    color: Int = defaultZoneTypeStyle.color,   // couleur du type choisi
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Init maplibre
+    val mapView = remember {
+        MapLibre.getInstance(context)
+        MapView(context)
+    }
+
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
+
+    // Cycle de vie du MapView (obligatoire avec MapLibre)
+    DisposableEffect(lifecycleOwner, mapView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) mapView.onStart()
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onPause()
+            mapView.onStop()
+            mapView.onDestroy()
+        }
+    }
+
+    // Redessine à chaque changement de position, de rayon ou de couleur
+    LaunchedEffect(style, latitude, longitude, radius, color) {
+        val s = style ?: return@LaunchedEffect
+        val m = map ?: return@LaunchedEffect
+
+        // Données à dessiner : cercle et centre
+        val circle = Feature.fromGeometry(circlePolygon(latitude, longitude, radius))
+        val center = Feature.fromGeometry(Point.fromLngLat(longitude, latitude))
+
+        if (s.getSourceAs<GeoJsonSource>(SRC_CIRCLE) == null) {
+            // Première fois : on crée sources et calques
+            s.addSource(GeoJsonSource(SRC_CIRCLE, circle))
+            s.addSource(GeoJsonSource(SRC_CENTER, center))
+
+            // remplissage du cercle semi-transparent
+            s.addLayer(FillLayer(LAYER_FILL, SRC_CIRCLE).withProperties(fillColor(color), fillOpacity(0.3f)))
+
+            // Contour du cercle
+            s.addLayer(LineLayer(LAYER_LINE, SRC_CIRCLE).withProperties(lineColor(color), lineWidth(2f)))
+
+            // point central avec contour blanc
+            s.addLayer(
+                CircleLayer(LAYER_DOT, SRC_CENTER).withProperties(
+                    circleRadius(6f), circleColor(color),
+                    circleStrokeColor(android.graphics.Color.WHITE), circleStrokeWidth(2f)
+                )
+            )
+        } else {
+            // Ensuite : on met seulement les données et la couleur à jour
+
+            // Données
+            s.getSourceAs<GeoJsonSource>(SRC_CIRCLE)?.setGeoJson(circle)
+            s.getSourceAs<GeoJsonSource>(SRC_CENTER)?.setGeoJson(center)
+
+            // Couleurs
+            s.getLayerAs<FillLayer>(LAYER_FILL)?.setProperties(fillColor(color))
+            s.getLayerAs<LineLayer>(LAYER_LINE)?.setProperties(lineColor(color))
+            s.getLayerAs<CircleLayer>(LAYER_DOT)?.setProperties(circleColor(color))
+        }
+
+        // Recadre pour que le cercle reste bien visible quel que soit le rayon
+        m.moveCamera(
+            CameraUpdateFactory.newLatLngZoom(LatLng(latitude, longitude), zoomForRadius(radius, latitude))
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(PREVIEW_HEIGHT)
+            .clip(RoundedCornerShape(18.dp)) // découpe la carte
+    ) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = {
+                // chargement de la map async
+                mapView.apply {
+                    getMapAsync { mapLibreMap ->
+                        map = mapLibreMap
+                        mapLibreMap.uiSettings.setAllGesturesEnabled(false) // aperçu fixe ( pas de déplacement)
+                        mapLibreMap.setStyle(STYLE_URL) { style = it }
+                    }
+                }
+            }
+        )
+
+        // Calque transparent dessus pour pas qu'elle capte les doigts
+        Box(Modifier.matchParentSize().pointerInput(Unit) {})
+    }
+}
+
+// Slider du rayon : valeurs par pas, affichage en mètres
+@Composable
+fun ZoneRadiusSlider(
+    radius: Int,
+    minRadius: Int,
+    maxRadius: Int,
+    step: Int,
+    onRadiusChange: (Int) -> Unit
+) {
+    Column(Modifier.fillMaxWidth()) {
+
+        // Ligne du haut
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Titre
+            ZoneSectionLabel("Rayon de la zone") // todo: strings.xml
+
+            // Rayon en mètres
+            Text(
+                text = String.format(Locale.US, "%d m", radius), // todo: strings.xml
+                style = MaterialTheme.typography.labelMedium,
+                color = TealAccent
+            )
+        }
+
+        // Slider
+        Slider(
+            value = radius.toFloat(),
+            onValueChange = { onRadiusChange(it.roundToInt()) },
+            valueRange = minRadius.toFloat()..maxRadius.toFloat(),
+            steps = (maxRadius - minRadius) / step - 1,
+            colors = SliderDefaults.colors(
+                thumbColor = TealAccent, // rond
+                activeTrackColor = TealAccent // barre parcourue
+            )
+        )
+    }
+}
+
+// Ligne discrète sous l'aperçu : "48.42013° N · 71.05260° O"
+@Composable
+fun ZoneCoordinatesText(
+    latitude: Double,
+    longitude: Double,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = "${formatCoordinate(latitude, "N", "S")} · ${formatCoordinate(longitude, "E", "O")}", // todo: strings.xml
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
     )
 }

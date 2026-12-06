@@ -76,7 +76,6 @@ fun AppNavHost(
                 lat = lat,
                 lng = lng,
                 onBackClick = { navController.popBackStack() },
-                onModifyLocationClick = { navController.popBackStack() },
                 onPublishSuccess = { navController.popBackStack() }
             )
         }

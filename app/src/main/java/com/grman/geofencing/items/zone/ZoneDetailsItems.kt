@@ -261,7 +261,7 @@ private fun CoordinateColumn(
 }
 
 // 48.4201 -> "48.4201° N", -71.0526 -> "71.0526° O"
-private fun formatCoordinate(value: Double, positive: String, negative: String): String {
+fun formatCoordinate(value: Double, positive: String, negative: String): String {
     val letter = if (value >= 0) positive else negative
     return String.format(Locale.US, "%.4f° %s", abs(value), letter)
 }

@@ -21,20 +21,26 @@ class CreateZoneViewModel(
 ) : ViewModel() {
 
     // Emplacement
-    var locationName by mutableStateOf("Nouvelle zone")
 
-    var latitude by mutableStateOf("48.4201")
+    var latitude by mutableStateOf("")
+    var longitude by mutableStateOf("")
 
-    var longitude by mutableStateOf("-71.0526")
-
+    // Radius + valeurs pour slider
+    val minRadius = 25
+    val maxRadius = 500
+    val radiusStep = 25
     var radius by mutableIntStateOf(150)
+
+    fun updateRadius(value: Int) {
+        radius = value.coerceIn(minRadius, maxRadius)
+    }
 
     // Informations de la zone
     var selectedType by mutableStateOf("Autre")
 
-    var zoneName by mutableStateOf("Nouvelle zone")
+    var zoneName by mutableStateOf("")
 
-    var description by mutableStateOf("Décris cet endroit...")
+    var description by mutableStateOf("")
 
     var descriptionMaxLength by mutableIntStateOf(500)
 
@@ -71,7 +77,6 @@ class CreateZoneViewModel(
     // Nom
     fun updateName(name: String) {
         zoneName = name
-        locationName = name.ifBlank { "Nouvelle zone" }
         errorMessage = null
     }
 
