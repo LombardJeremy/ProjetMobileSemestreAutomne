@@ -51,7 +51,7 @@ object GeofenceManager {
         val geofences = limited.map { z ->
             Geofence.Builder()
                 .setRequestId(z.id)
-                .setCircularRegion(z.latitude, z.longitude, z.radius.toFloat().coerceAtLeast(25f))
+                .setCircularRegion(z.latitude, z.longitude, z.radius.toFloat().coerceAtLeast(100f))
                 .setExpirationDuration(Geofence.NEVER_EXPIRE)
                 .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
                 .build()

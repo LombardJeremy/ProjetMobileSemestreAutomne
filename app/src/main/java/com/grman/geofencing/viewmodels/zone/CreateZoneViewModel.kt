@@ -26,7 +26,7 @@ class CreateZoneViewModel(
     var longitude by mutableStateOf("")
 
     // Radius + valeurs pour slider
-    val minRadius = 25
+    val minRadius = 100
     val maxRadius = 500
     val radiusStep = 25
     var radius by mutableIntStateOf(150)
