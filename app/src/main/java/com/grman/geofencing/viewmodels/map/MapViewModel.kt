@@ -1,5 +1,6 @@
 package com.grman.geofencing.viewmodels.map
 
+import android.location.Location
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -57,6 +58,17 @@ class MapViewModel(
                 visitedIds = visitRepository.getVisitedZoneIds().toSet()
             } catch (e: Exception) {
                 Log.e("MapViewModel", "Erreur chargement visites", e)
+            }
+        }
+    }
+
+    fun checkLocation(lat: Double, lng: Double, accuracy: Float) {
+        if (accuracy > 30f) return // position trop imprécise pour trancher
+        zones.filter { it.id !in visitedIds }.forEach { z ->
+            val d = FloatArray(1)
+            Location.distanceBetween(lat, lng, z.latitude, z.longitude, d)
+            if (d[0] <= z.radius) {
+                viewModelScope.launch { visitRepository.markVisited(z.id) }
             }
         }
     }

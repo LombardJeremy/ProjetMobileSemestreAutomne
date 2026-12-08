@@ -80,6 +80,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
@@ -166,6 +170,7 @@ fun MapScreen(
     }
 
 
+
     /* old version
     val client = LocationServices.getGeofencingClient(context)
 
@@ -196,6 +201,58 @@ fun MapScreen(
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
 
+    // Centrage pos utilisateur
+    var cameraInitialized by remember { mutableStateOf(false) }
+
+    LaunchedEffect(map, hasLocation) {
+        val m = map ?: return@LaunchedEffect
+
+        if (cameraInitialized) return@LaunchedEffect
+
+        if (hasLocation) {
+            val locationClient =
+                LocationServices.getFusedLocationProviderClient(context)
+
+            val location = withTimeoutOrNull(10_000) {
+                locationClient.getCurrentLocation(
+                    Priority.PRIORITY_HIGH_ACCURACY,
+                    null
+                ).await()
+            }
+
+            if (location != null) {
+                m.animateCamera(
+                    CameraUpdateFactory.newLatLngZoom(
+                        LatLng(location.latitude, location.longitude),
+                        15.0
+                    )
+                )
+                cameraInitialized = true
+            }
+        }
+
+        if (!cameraInitialized) {
+            m.animateCamera(
+                CameraUpdateFactory.newLatLngZoom(
+                    LatLng(45.5017, -73.5673), // Montréal
+                    12.0
+                )
+            )
+            cameraInitialized = true
+        }
+    }
+
+    // Vérifie la position toutes les 3 s tant que la carte est ouverte
+    LaunchedEffect(map, hasLocation) {
+        val m = map ?: return@LaunchedEffect
+        if (!hasLocation) return@LaunchedEffect
+        while (true) {
+            val loc = m.locationComponent
+                .takeIf { it.isLocationComponentActivated }?.lastKnownLocation
+            if (loc != null) viewModel.checkLocation(loc.latitude, loc.longitude, loc.accuracy)
+            delay(3.seconds)
+        }
+    }
 
     // Dessin des zones
     LaunchedEffect(style, viewModel.zones, viewModel.visitedIds) {
@@ -332,10 +389,13 @@ fun MapScreen(
                 mapView.apply {
                     getMapAsync { mapLibreMap ->
                         map = mapLibreMap
+                        /*
                         mapLibreMap.cameraPosition = CameraPosition.Builder()
                             .target(LatLng(45.5017, -73.5673)) // Montréal
                             .zoom(12.0)
                             .build()
+
+                         */
                         mapLibreMap.setStyle(STYLE_URL) { style = it }
                     }
                 }
@@ -389,11 +449,13 @@ private fun enableLocation(context: Context, map: MapLibreMap, style: Style) {
         zoomWhileTracking(15.0)
 
         // auto center
+        /* Centrage géré par launched effect en haut
         lastKnownLocation?.let { loc ->
             map.moveCamera(
                 CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), 15.0)
             )
         }
+        */
     }
 }
 
