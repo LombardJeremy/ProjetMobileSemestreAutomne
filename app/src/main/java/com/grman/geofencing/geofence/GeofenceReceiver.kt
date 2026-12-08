@@ -1,7 +1,6 @@
 package com.grman.geofencing.geofence
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.Location
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -17,8 +15,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
 import com.grman.geofencing.MainActivity
 import com.grman.geofencing.data.visit.SupabaseVisitRepository
 import com.grman.geofencing.supabase
@@ -26,8 +22,6 @@ import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeoutOrNull
 
 class GeofenceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -50,22 +44,8 @@ class GeofenceReceiver : BroadcastReceiver() {
             try {
                 supabase.auth.awaitInitialization() // session chargée depuis le stockage (surtout si app pas lancée)
                 val repo = SupabaseVisitRepository()
-                val here = currentLocation(context)   // position fraîche et précise
 
                 zones.forEach { g ->
-                    val lat = prefs.getString("${g.requestId}.lat", null)?.toDoubleOrNull()
-                    val lng = prefs.getString("${g.requestId}.lng", null)?.toDoubleOrNull()
-                    val radius = prefs.getInt("${g.requestId}.r", 0)
-
-                    // Position inconnue ou pas vraiment dans la zone -> on ignore
-                    if (here == null || lat == null || lng == null) return@forEach
-                    val d = FloatArray(1)
-                    Location.distanceBetween(here.latitude, here.longitude, lat, lng, d)
-                    if (d[0] > radius) {
-                        Log.d(TAG, "Faux positif : ${d[0]} m > $radius m")
-                        return@forEach
-                    }
-
                     val isNew = repo.markVisited(g.requestId) // marquer zone comme visitée dans supabase
                     if (isNew) {
                         val name = prefs.getString(g.requestId, "Zone") ?: "Zone"
@@ -108,11 +88,3 @@ class GeofenceReceiver : BroadcastReceiver() {
         NotificationManagerCompat.from(context).notify(id, notif)
     }
 }
-
-@SuppressLint("MissingPermission")
-private suspend fun currentLocation(context: Context): Location? =
-    withTimeoutOrNull(6_000) {
-        LocationServices.getFusedLocationProviderClient(context)
-            .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-            .await()
-    }

@@ -45,12 +45,7 @@ object GeofenceManager {
         // Le receiver ne reçoit que l'id : on garde id -> nom pour la notification
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
             clear()
-            limited.forEach {
-                putString(it.id, it.name)
-                putString("${it.id}.lat", it.latitude.toString())
-                putString("${it.id}.lng", it.longitude.toString())
-                putInt("${it.id}.r", it.radius)
-            }
+            limited.forEach { putString(it.id, it.name) }
         }.apply()
 
         val geofences = limited.map { z ->
