@@ -79,6 +79,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import org.maplibre.android.maps.MapLibreMapOptions
 import kotlin.time.Duration.Companion.seconds
 
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
@@ -191,7 +192,10 @@ fun MapScreen(
     // Map
     val mapView = remember {
         MapLibre.getInstance(context)
-        MapView(context)
+        MapView(
+            context,
+            MapLibreMapOptions.createFromAttributes(context).textureMode(true)
+        )
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
