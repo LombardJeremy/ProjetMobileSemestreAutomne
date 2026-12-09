@@ -16,8 +16,11 @@ class SupabaseVisitRepository : VisitRepository {
                 it.contains("23505") || it.contains("duplicate", ignoreCase = true) // 23505 code erreur de doublon
             } == true
 
-            if (!duplicate) Log.e("VisitRepository", "Échec markVisited", e)
-            false // doublon, pas premiere visite
+            if (!duplicate) {
+                Log.e("VisitRepository", "Échec markVisited", e)
+                throw e
+            }
+            false
         }
 
         VisitEvents.visited.tryEmit(zoneId); // message pour dire qu'elle vient d'etre decouverte et que la map se mette à jour

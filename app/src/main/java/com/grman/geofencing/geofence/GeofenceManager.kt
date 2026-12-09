@@ -25,6 +25,8 @@ public const val TAG = "GEOFENCE"
 public const val PREFS = "geofence_names"
 public const val CHANNEL_ID = "zones"
 
+private const val STATE_PREFS = "geofence_state"
+
 object GeofenceManager {
     private fun pendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
@@ -33,20 +35,32 @@ object GeofenceManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         )
     @SuppressLint("MissingPermission")
-    fun register(context: Context, zones: List<ZoneData>) {
-        if (zones.isEmpty()) return
+    fun register(context: Context, zones: List<ZoneData>, force: Boolean = false) {
         val app = context.applicationContext
+        if (ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED) return
+
         val client = LocationServices.getGeofencingClient(app)
         val pi = pendingIntent(app)
+        val state = app.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
 
-        // Limite Android : 100 geofences par app
-        val limited = zones.take(100)
+        // Limite Android : 100 geofences par app -> Changé pour test un truc a remettre si besoin
+        val limited = zones.sortedBy { it.id }.take(100)
 
-        // Le receiver ne reçoit que l'id : on garde id -> nom pour la notification
+        if (limited.isEmpty()) { // toutes les zones supprimées
+            client.removeGeofences(pi)
+            state.edit().remove("sig").apply()
+            return
+        }
+
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
             clear()
             limited.forEach { putString(it.id, it.name) }
         }.apply()
+
+        val sig = limited.joinToString("|") { "${it.id},${it.latitude},${it.longitude},${it.radius}" }
+            .hashCode().toString()
+        if (!force && state.getString("sig", null) == sig) return
 
         val geofences = limited.map { z ->
             Geofence.Builder()
@@ -61,11 +75,17 @@ object GeofenceManager {
             .addGeofences(geofences)
             .build()
 
-        // On retire les anciens puis on réenregistre la liste à jour
+        // On retire les anciens puis on reenregistre la liste à jour
         client.removeGeofences(pi).addOnCompleteListener {
             client.addGeofences(request, pi)
-                .addOnSuccessListener { Log.d(TAG, "${geofences.size} zone(s) enregistrée(s)") }
-                .addOnFailureListener { Log.e(TAG, "Échec addGeofences", it) }
+                .addOnSuccessListener {
+                    state.edit().putString("sig", sig).apply()
+                    Log.d(TAG, "${geofences.size} zone(s) enregistrée(s)")
+                }
+                .addOnFailureListener {
+                    state.edit().remove("sig").apply() // pour reessayer au prochain appel
+                    Log.e(TAG, "Échec addGeofences", it)
+                }
         }
     }
 }

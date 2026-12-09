@@ -13,6 +13,13 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import com.grman.geofencing.MainActivity
@@ -22,7 +29,9 @@ import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 
+const val VISITED_PREFS = "visited_local"
 class GeofenceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
@@ -34,44 +43,41 @@ class GeofenceReceiver : BroadcastReceiver() {
 
         if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
 
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val zones = event.triggeringGeofences.orEmpty()
 
-        // Enregistrer les visites (sans que le systeme tue le receiver -> async)
-        val pending = goAsync()
+        val app = context.applicationContext
+        val names = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val visited = app.getSharedPreferences(VISITED_PREFS, Context.MODE_PRIVATE)
+        val wm = WorkManager.getInstance(app)
 
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                supabase.auth.awaitInitialization() // session chargée depuis le stockage (surtout si app pas lancée)
-                val repo = SupabaseVisitRepository()
+        event.triggeringGeofences.orEmpty().forEach { g ->
+            val id = g.requestId
+            Log.d(TAG, "ENTER $id")
 
-                zones.forEach { g ->
-                    val isNew = repo.markVisited(g.requestId) // marquer zone comme visitée dans supabase
-                    if (isNew) {
-                        val name = prefs.getString(g.requestId, "Zone") ?: "Zone"
-                        showNotification(context, g.requestId.hashCode(), name) // Notif si 1ere visite seulement
-                    }
-                }
-            } finally {
-                pending.finish()
+            // Visite envoyée à Supabase des que le réseau est la (retry automatique)
+            wm.enqueueUniqueWork(
+                "visit-$id", ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<MarkVisitedWorker>()
+                    .setInputData(workDataOf("zoneId" to id))
+                    .setConstraints(
+                        Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                    .build()
+            )
+
+            // notif hors réseau
+            if (!visited.getBoolean(id, false)) {
+                visited.edit().putBoolean(id, true).apply()
+                showNotification(app, id.hashCode(), names.getString(id, "Zone") ?: "Zone")
             }
         }
-
-        // Limite de la coroutine : hors-ligne -> on peut pas recup le isNew de mark visited donc pas de notif
-        // visite enregistrée et notifiée à la prochaine entrée avec du réseau
     }
 
     private fun showNotification(context: Context, id: Int, zoneName: String) {
-        val nm = context.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Zones", NotificationManager.IMPORTANCE_HIGH)
-            )
-        }
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) { Log.w(TAG, "POST_NOTIFICATIONS refusée"); return }
 
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java),

@@ -92,4 +92,8 @@ dependencies {
     // ----- Map ----- //
     implementation("org.maplibre.gl:android-sdk:11.11.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+
+    // ----- Auth ----- //
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
+    implementation("io.github.jan-tennert.supabase:auth-kt")
 }
