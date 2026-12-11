@@ -10,9 +10,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.grman.geofencing.R
 import com.grman.geofencing.data.auth.AuthRepository
 import com.grman.geofencing.data.auth.AuthState
 import com.grman.geofencing.data.visit.VisitRepository
@@ -70,7 +72,7 @@ fun ProfileScreen(
         Spacer(Modifier.height(32.dp))
 
         AppButton(
-            text = "Se déconnecter",
+            text = stringResource(R.string.log_out),
             onClick = { viewModel.signOut() },
             enabled = !viewModel.isLoading,
             loading = viewModel.isLoading

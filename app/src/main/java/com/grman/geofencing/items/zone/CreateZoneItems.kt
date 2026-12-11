@@ -86,6 +86,9 @@ import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
+import com.grman.geofencing.R
+import com.grman.geofencing.data.zone.zoneTypeStyles
 
 @Composable
 fun CreateZoneHeader(
@@ -105,18 +108,10 @@ fun CreateZoneHeader(
         // Title
         Column {
             Text(
-                text = "Créer une zone", //todo: strings.xml
+                text = stringResource(R.string.create_zone_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
-
-            /*
-            Text(
-                text = "2/2 - Informations du lieu", //todo: strings.xml
-                style = MaterialTheme.typography.bodySmall,
-                color = TealAccent
-            )
-            */
         }
     }
 }
@@ -140,7 +135,6 @@ fun ZoneLocationCard(
         verticalAlignment = Alignment.CenterVertically
     ) {
 
-        // Icon location todo: remplacer par la map si possible
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -167,23 +161,27 @@ fun ZoneLocationCard(
             Text(
                 text = locationName,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface // todo: color
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(Modifier.height(4.dp))
 
             // Latitude N · Longitude O
             Text(
-                text = "$latitude N · $longitude O", // todo: strings.xml
+                text = stringResource(
+                    R.string.zone_coordinates_card,
+                    latitude,
+                    longitude
+                ),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant // todo: color
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(Modifier.height(4.dp))
 
             // Radius
             Text(
-                text = "Rayon : ${radius} m", // todo: strings.xml
+                text = stringResource(R.string.zone_radius_value, radius),
                 style = MaterialTheme.typography.labelSmall,
                 color = TealAccent
             )
@@ -218,20 +216,13 @@ fun ZoneTypeSelector(
     selectedType: String,
     onTypeSelected: (String) -> Unit
 ) {
-    val types = listOf( // todo: strings.xml ?
-        "Nature",
-        "Patrimoine",
-        "Insolite",
-        "Autre"
-    )
-
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        types.forEach { type ->
-
+        zoneTypeStyles.forEach { style ->
+            val type = stringResource(style.typeResId)
             val selected = selectedType == type
 
             FilterChip(
@@ -248,13 +239,13 @@ fun ZoneTypeSelector(
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = TealAccent.copy(alpha = 0.18f),
                     selectedLabelColor = TealAccent,
-                    containerColor = MaterialTheme.colorScheme.surface, // todo: color
+                    containerColor = MaterialTheme.colorScheme.surface,
                     labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = selected,
-                    borderColor = MaterialTheme.colorScheme.surface, // todo: color
+                    borderColor = MaterialTheme.colorScheme.surface,
                     selectedBorderColor = TealAccent
                 )
             )
@@ -286,7 +277,7 @@ fun ZoneFormField(
                 Text(
                     text = "${value.length}/$maxLength",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant // todo: color
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -300,7 +291,7 @@ fun ZoneFormField(
             placeholder = {
                 Text(
                     placeholder,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant // todo: color
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             singleLine = singleLine,
@@ -337,12 +328,12 @@ fun ZonePhotosCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            ZoneSectionLabel("Photos") // todo: strings.xml
+            ZoneSectionLabel(stringResource(R.string.zone_photos_title))
 
             Text(
-                text = "Facultatif · $maxPhotos max.", // todo: strings.xml
+                text = stringResource(R.string.zone_photos_optional, maxPhotos),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant // todo: color
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -379,7 +370,7 @@ fun ZonePhotosCard(
                         ) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Retirer la photo",
+                                contentDescription = stringResource(R.string.zone_remove_photo),
                                 tint = Color.White,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -397,10 +388,10 @@ fun ZonePhotosCard(
             enabled = photos.size < maxPhotos,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surface, // todo: color
+            color = MaterialTheme.colorScheme.surface,
             border = androidx.compose.foundation.BorderStroke(
                 1.dp,
-                MaterialTheme.colorScheme.outlineVariant // todo: color
+                MaterialTheme.colorScheme.outlineVariant
             )
         ) {
             Row(
@@ -420,9 +411,13 @@ fun ZonePhotosCard(
                 // Texte à cote de l'icone pour ajouter les photos
                 Text(
                     text = if (photos.isEmpty()) {
-                        "Ajouter des photos du lieu" // todo: strings.xml
+                        stringResource(R.string.zone_add_photos)
                     } else {
-                        "${photos.size} / $maxPhotos photos ajoutées" // todo: strings.xml
+                        stringResource(
+                            R.string.zone_photos_added,
+                            photos.size,
+                            maxPhotos
+                        )
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant, // todo: color
                     style = MaterialTheme.typography.bodySmall
@@ -440,7 +435,7 @@ fun ZoneErrorMessage(
     Text(
         text = message,
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFFFF6B6B), // todo: color
+        color = Color(0xFFFF6B6B),
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center
     )
@@ -598,11 +593,11 @@ fun ZoneRadiusSlider(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             // Titre
-            ZoneSectionLabel("Rayon de la zone") // todo: strings.xml
+            ZoneSectionLabel(stringResource(R.string.zone_radius_title))
 
             // Rayon en mètres
             Text(
-                text = String.format(Locale.US, "%d m", radius), // todo: strings.xml
+                text = stringResource(R.string.zone_radius_meters, radius),
                 style = MaterialTheme.typography.labelMedium,
                 color = TealAccent
             )

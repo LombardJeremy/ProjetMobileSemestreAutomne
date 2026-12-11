@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.grman.geofencing.MainActivity
+import com.grman.geofencing.R
 
 object GeofenceNotifier {
 
@@ -36,8 +37,8 @@ object GeofenceNotifier {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_map)
-            .setContentTitle("Zone à proximité") // todo: strings.xml
-            .setContentText("Tu viens d'entrer dans « $zoneName »") // todo: strings.xml
+            .setContentTitle(context.getString(R.string.notification_zone_title))
+            .setContentText(context.getString(R.string.notification_zone_entered, zoneName))
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

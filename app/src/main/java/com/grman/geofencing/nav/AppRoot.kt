@@ -40,7 +40,6 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
 
     val startDestination = if (authState is AuthState.Authenticated) Routes.MAP else Routes.WELCOME
 
-    // todo: à metetre dans le view model ?
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState();
     val currentRoute = backStackEntry?.destination?.route;

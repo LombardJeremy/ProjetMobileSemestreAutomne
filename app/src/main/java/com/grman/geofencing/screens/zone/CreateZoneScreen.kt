@@ -32,6 +32,8 @@ import com.grman.geofencing.ui.theme.GeoFencingTheme
 import com.grman.geofencing.viewmodels.zone.CreateZoneViewModel
 import com.grman.geofencing.data.zone.readPhoto
 import com.grman.geofencing.data.zone.zoneTypeStyles
+import androidx.compose.ui.res.stringResource
+import com.grman.geofencing.R
 
 @Composable
 fun CreateZoneScreen(
@@ -125,7 +127,7 @@ fun CreateZoneScreen(
             Spacer(Modifier.height(24.dp))
 
             // Titre de lieu
-            ZoneSectionLabel("Type de lieu") // todo: strings.xml
+            ZoneSectionLabel(stringResource(R.string.create_zone_type_label))
 
             Spacer(Modifier.height(6.dp))
 
@@ -139,10 +141,10 @@ fun CreateZoneScreen(
 
             // Nom
             ZoneFormField(
-                label = "Nom de la zone", // todo: strings.xml
+                label = stringResource(R.string.create_zone_name_label),
+                placeholder = stringResource(R.string.create_zone_name_placeholder),
                 value = viewModel.zoneName,
                 onValueChange = viewModel::updateName,
-                placeholder = "Nouvelle zone", // todo: strings.xml
                 singleLine = true
             )
 
@@ -150,10 +152,10 @@ fun CreateZoneScreen(
 
             // Description
             ZoneFormField(
-                label = "Description", // todo: strings.xml
+                label = stringResource(R.string.create_zone_description_label),
+                placeholder = stringResource(R.string.create_zone_description_placeholder),
                 value = viewModel.description,
                 onValueChange = viewModel::updateDescription,
-                placeholder = "Décris cet endroit...", // todo: strings.xml
                 singleLine = false,
                 maxLength = viewModel.descriptionMaxLength
             )
@@ -183,7 +185,7 @@ fun CreateZoneScreen(
 
         // Publish btn
         AppButton(
-            text = "Publier la zone",
+            text = stringResource(R.string.create_zone_publish),
             onClick = {
                 viewModel.publish(
                     readPhoto = { uri -> context.contentResolver.readPhoto(uri) },

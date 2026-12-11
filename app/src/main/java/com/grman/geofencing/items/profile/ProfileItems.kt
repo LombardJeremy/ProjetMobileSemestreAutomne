@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.grman.geofencing.ui.theme.GrayLabel
 import com.grman.geofencing.ui.theme.TealAccent
 import com.grman.geofencing.viewmodels.profile.CategoryStat
+import androidx.compose.ui.res.stringResource
+import com.grman.geofencing.R
 
 // Avatar (initiale du prénom) + prénom
 @Composable
@@ -47,7 +49,9 @@ fun ProfileHeader(firstName: String) {
 
         Column {
             Text(
-                text = firstName.ifBlank { "Explorateur" }, // todo: strings.xml
+                text = firstName.ifBlank {
+                    stringResource(R.string.profile_explorer)
+                },
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -67,7 +71,7 @@ fun DiscoveredZonesCard(discovered: Int, total: Int) {
             .padding(16.dp)
     ) {
         Text(
-            text = "ZONES DÉCOUVERTES", // todo: strings.xml
+            text = stringResource(R.string.profile_zones_discovered),
             style = MaterialTheme.typography.labelSmall,
             color = GrayLabel
         )
@@ -115,7 +119,7 @@ fun CategoryStatsCard(stats: List<CategoryStat>) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "PAR CATÉGORIE", // todo: strings.xml
+            text = stringResource(R.string.profile_by_category),
             style = MaterialTheme.typography.labelSmall,
             color = GrayLabel
         )
@@ -133,7 +137,7 @@ fun CategoryStatsCard(stats: List<CategoryStat>) {
 
                     // Type de stat
                     Text(
-                        text = stat.style.type,
+                        text = stringResource(stat.style.typeResId),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)

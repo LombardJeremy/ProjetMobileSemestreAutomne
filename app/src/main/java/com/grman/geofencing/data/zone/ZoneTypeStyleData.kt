@@ -4,20 +4,24 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.grman.geofencing.R
 
 // Apparence d'une zone sur la map
 data class ZoneTypeStyleData(
     val type: String,
+    @StringRes val typeResId: Int,
     val color: Int,
     val emoji: String
 )
 
 // Liste avec tous les types dans ZoneTypeSelector (CreateZoneItems)
 public val zoneTypeStyles = listOf(
-    ZoneTypeStyleData("Nature", Color.parseColor("#22c55e"), "🌲"),
-    ZoneTypeStyleData("Patrimoine", Color.parseColor("#f59e0b"), "🏛️"),
-    ZoneTypeStyleData("Insolite", Color.parseColor("#a855f7"), "✨"),
-    ZoneTypeStyleData("Autre", Color.parseColor("#3b82f6"), "📍"),
+    ZoneTypeStyleData("Nature", R.string.zone_type_nature, Color.parseColor("#22c55e"), "🌲"),
+    ZoneTypeStyleData("Patrimoine", R.string.zone_type_patrimoine, Color.parseColor("#f59e0b"), "🏛️"),
+    ZoneTypeStyleData("Insolite", R.string.zone_type_insolite, Color.parseColor("#a855f7"), "✨"),
+    ZoneTypeStyleData("Autre", R.string.zone_type_other, Color.parseColor("#3b82f6"), "📍"),
 )
 
 val defaultZoneTypeStyle = zoneTypeStyles.last() // default = autre

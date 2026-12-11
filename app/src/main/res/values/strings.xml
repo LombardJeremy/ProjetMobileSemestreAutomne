@@ -1,5 +1,12 @@
 <resources>
-    <string name="app_name">Périmètre</string>
+    <!-- Général -->
+    <string name="app_name">Geofencing</string>
+    <string name="loading">Chargement...</string>
+    <string name="error_generic">Une erreur est survenue.</string>
+    <string name="cancel">Annuler</string>
+    <string name="confirm">Confirmer</string>
+    <string name="retry">Réessayer</string>
+    <string name="close">Fermer</string>
 
     <!-- Home -->
     <string name="home_tag">LES BELLES DÉCOUVERTES SONT TOUT PRÈS</string>
@@ -42,4 +49,63 @@
     <!-- Bottom nav bar -->
     <string name="nav_map">Carte</string>
     <string name="nav_profile">Profil</string>
+
+    <!-- Zones -->
+    <string name="zone_details_loading_error">Impossible de charger cette zone.</string>
+    <string name="zone_name_required">Le nom de la zone est obligatoire.</string>
+    <string name="zone_description_required">La description est obligatoire.</string>
+    <string name="zone_location_invalid">Emplacement invalide.</string>
+    <string name="zone_publish_error">Erreur lors de la publication.</string>
+    <string name="zone_publish_success">Zone publiée avec succès !</string>
+    <string name="zone_visited">Zone découverte</string>
+    <string name="zone_not_visited">Zone non découverte</string>
+
+    <!-- Création de zone -->
+    <string name="create_zone_title">Créer une zone</string>
+
+    <!-- Emplacement -->
+    <string name="zone_modify_location">Modifier l\'emplacement</string>
+    <string name="zone_coordinates_card">%1$s N · %2$s O</string>
+    <string name="zone_radius_value">Rayon : %1$d m</string>
+    <string name="zone_radius_title">Rayon de la zone</string>
+    <string name="zone_radius_meters">%1$d m</string>
+    <string name="latitude_title">LATITUDE</string>
+    <string name="longitude_title">LONGITUDE</string>
+
+    <!-- Types de zones -->
+    <string name="zone_type_other">Autre</string>
+    <string name="zone_type_nature">Nature</string>
+    <string name="zone_type_patrimoine">Patrimoine</string>
+    <string name="zone_type_insolite">Insolite</string>
+
+    <!-- Photos -->
+    <string name="zone_photos_title">Photos</string>
+    <string name="zone_photos_optional">Facultatif · %1$d max.</string>
+    <string name="zone_remove_photo">Retirer la photo</string>
+    <string name="zone_add_photos">Ajouter des photos du lieu</string>
+    <string name="zone_photos_added">%1$d / %2$d photos ajoutées</string>
+
+    <!-- Notifications -->
+    <string name="notification_zone_title">Zone à proximité</string>
+    <string name="notification_zone_entered">Tu viens d\'entrer dans « %1$s »</string>
+
+    <!-- Profile -->
+    <string name="profile_explorer">Explorateur</string>
+    <string name="profile_zones_discovered">ZONES DÉCOUVERTES</string>
+    <string name="profile_by_category">PAR CATÉGORIE</string>
+    <string name="log_out">Se déconnecter</string>
+
+    <!-- Zone details -->
+    <string name="zone_details_title">Le lieu en détail</string>
+    <string name="zone_details_radius">Rayon de la zone : %1$d m</string>
+    <string name="zone_already_discovered">Déjà découverte</string>
+    <string name="zone_not_discovered">Pas encore découverte</string>
+
+    <!-- Create zone -->
+    <string name="create_zone_type_label">Type de lieu</string>
+    <string name="create_zone_name_label">Nom de la zone</string>
+    <string name="create_zone_name_placeholder">Nouvelle zone</string>
+    <string name="create_zone_description_label">Description</string>
+    <string name="create_zone_description_placeholder">Décris cet endroit...</string>
+    <string name="create_zone_publish">Publier la zone</string>
 </resources>

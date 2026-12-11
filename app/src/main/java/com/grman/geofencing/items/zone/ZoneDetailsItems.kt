@@ -36,12 +36,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.grman.geofencing.R
 import com.grman.geofencing.data.zone.ZoneData
 import com.grman.geofencing.items.common.BackButton
 import com.grman.geofencing.ui.theme.GrayLabel
 import com.grman.geofencing.ui.theme.TealAccent
 import java.util.Locale
 import kotlin.math.abs
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun ZoneDetailsHeader(
@@ -61,7 +63,7 @@ fun ZoneDetailsHeader(
         // Title
         Column {
             Text(
-                text = "Le lieu en détail", //todo: strings.xml
+                text = stringResource(R.string.zone_details_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -222,12 +224,12 @@ fun ZoneCoordinatesCard(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         CoordinateColumn(
-            label = "LATITUDE", // todo: strings.xml
+            label = stringResource(R.string.latitude_title),
             value = formatCoordinate(latitude, positive = "N", negative = "S"),
             modifier = Modifier.weight(1f)
         )
         CoordinateColumn(
-            label = "LONGITUDE", // todo: strings.xml
+            label = stringResource(R.string.longitude_title),
             value = formatCoordinate(longitude, positive = "E", negative = "O"),
             modifier = Modifier.weight(1f)
         )
@@ -270,7 +272,7 @@ fun formatCoordinate(value: Double, positive: String, negative: String): String 
 @Composable
 fun ZoneRadiusText(radius: Int) {
     Text(
-        text = "Rayon de la zone : $radius m", // todo: strings.xml
+        text = stringResource(R.string.zone_details_radius, radius),
         style = MaterialTheme.typography.labelSmall,
         color = TealAccent
     )
@@ -297,7 +299,10 @@ fun ZoneVisitedBadge(visited: Boolean) {
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                text = if (visited) "Déjà découverte" else "Pas encore découverte", // todo: strings.xml
+                text = stringResource(
+                    if (visited) R.string.zone_already_discovered
+                    else R.string.zone_not_discovered
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = color
             )

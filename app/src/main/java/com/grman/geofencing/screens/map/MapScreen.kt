@@ -19,10 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.grman.geofencing.R
 import com.grman.geofencing.data.visit.VisitRepository
 import com.grman.geofencing.data.zone.NewZoneData
 import com.grman.geofencing.data.zone.PhotoData
@@ -134,7 +136,7 @@ fun MapScreen(
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
-                contentDescription = "Creer une zone"
+                contentDescription = stringResource(R.string.create_zone_title)
             )
         }
     }
