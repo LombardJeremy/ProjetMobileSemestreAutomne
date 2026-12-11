@@ -83,13 +83,7 @@ import org.maplibre.android.maps.MapLibreMapOptions
 import kotlin.time.Duration.Companion.seconds
 
 private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
-
-
-// Constantes pour les dessins des zones différentes
-private const val SOURCE_ZONES = "zones"
-private const val SOURCE_CENTERS = "zone-centers"
-private const val LAYER_ZONES = "zones-fill"
-private const val LAYER_ICONS = "zones-icons"
+private val MONTREAL = LatLng(45.5017, -73.5673) // position initiale avant le GPS
 
 @Composable
 fun MapScreen(
@@ -99,66 +93,20 @@ fun MapScreen(
     onZoneClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
 
-    //Perms
-    var hasLocation by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
-                    == PackageManager.PERMISSION_GRANTED
-        )
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { hasLocation = it[Manifest.permission.ACCESS_FINE_LOCATION] == true }
+    // Permissions (localisation, puis notifications, puis arrière-plan)
+    val hasLocation = rememberLocationPermission()
 
-    LaunchedEffect(Unit) {
-        if (!hasLocation) {
-            permissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
-            )
-        }
-    }
+    // La vue de carte (cycle de vie géré dans le helper)
+    val mapView = rememberMapView(textureMode = true)
 
-    // GeoFencing
+    // La carte et son style arrivent plus tard (asynchrone) : null au départ
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var style by remember { mutableStateOf<Style?>(null) }
 
-    // Arriere plan (trouvé sur internet aucune idée de si ca marche)
-    val bgLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { /* if false, le geofencing marchera seulement app ouverte */ }
+    // ----- Données ----- //
 
-    // fct pour les notif et l'arriere plan de l'app
-    fun requestBackground() {
-        if (Build.VERSION.SDK_INT >= 29 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-            != PackageManager.PERMISSION_GRANTED
-        ) bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-    }
-
-    // Notifications, puis arrière-plan rien de deconnant
-    val notifLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { requestBackground() }
-
-    // test de notif pour quand tu rentres dans une zone
-    LaunchedEffect(hasLocation) {
-        if (!hasLocation) return@LaunchedEffect
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else requestBackground()
-    }
-
-    // register zones
-    LaunchedEffect(hasLocation, viewModel.zones) {
-        if (hasLocation) GeofenceManager.register(context, viewModel.zones)
-    }
-
-    // recharge lorsqu'on revient sur la page + avec delai si y'a des nouvelles zones
+    // Recharge les zones à l'arrivée sur l'écran, puis toutes les 30 s
     LaunchedEffect(Unit) {
         while (true) {
             viewModel.loadZones()
@@ -166,196 +114,59 @@ fun MapScreen(
         }
     }
 
-
-    /* old version
-    val client = LocationServices.getGeofencingClient(context)
-
-    val geofence = Geofence.Builder()
-        .setRequestId("zone_1")
-        .setCircularRegion(48.4282, -71.0622, 150f) // lat, lng, rayon en mètres
-        .setExpirationDuration(Geofence.NEVER_EXPIRE)
-        .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
-        .build()
-
-    val request = GeofencingRequest.Builder()
-        .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
-        .addGeofence(geofence)
-        .build()
-
-    val pendingIntent = PendingIntent.getBroadcast(
-        context, 0, Intent(context, GeofenceReceiver::class.java),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE // MUTABLE obligatoire
-    )
-    client.addGeofences(request, pendingIntent)
-    */
-
-    // Map
-    val mapView = remember {
-        MapLibre.getInstance(context)
-        MapView(
-            context,
-            MapLibreMapOptions.createFromAttributes(context).textureMode(true)
-        )
+    // Enregistre les geofences quand les zones changent
+    LaunchedEffect(hasLocation, viewModel.zones) {
+        if (hasLocation)
+            GeofenceManager.register(context, viewModel.zones)
     }
-    var map by remember { mutableStateOf<MapLibreMap?>(null) }
-    var style by remember { mutableStateOf<Style?>(null) }
 
+    // ----- Données ----- //
 
-    // Dessin des zones
+    // ----- Dessin ----- //
+
+    // Redessine les zones quand le style est prêt, ou quand zones / visites changent
     LaunchedEffect(style, viewModel.zones, viewModel.visitedIds) {
         val s = style ?: return@LaunchedEffect
-
-        // Propriétés communes : id, type, visited (1/0)
-        // lues par les expressions plus bas (get("type"), get("visited")...)
-        fun Feature.withProps(z: ZoneData): Feature = apply {
-            addStringProperty("id", z.id)
-            addStringProperty("type", z.type)
-            // MapLibre gère mal les booléens dans les expressions, donc 1 = visitée, 0 = non
-            addNumberProperty("visited", if (z.id in viewModel.visitedIds) 1 else 0)
-        }
-
-        // Données des cercles : un polygone par zone (le disque dessiné sur la carte)
-        val circles = FeatureCollection.fromFeatures(viewModel.zones.map { z ->
-            Feature.fromGeometry(circlePolygon(z.latitude, z.longitude, z.radius)).withProps(z)
-        })
-
-        // Données des centres : un simple point par zone, qui portera l'icône
-        val centers = FeatureCollection.fromFeatures(viewModel.zones.map { z ->
-            Feature.fromGeometry(Point.fromLngLat(z.longitude, z.latitude)).withProps(z)
-        })
-
-        val circlesSource = s.getSourceAs<GeoJsonSource>(SOURCE_ZONES)
-        if (circlesSource == null) {
-            // Une image d'icône par type, ajoutée une seule fois
-            zoneTypeStyles.forEach { s.addImage(iconName(it.type), createZoneIcon(it)) }
-
-            // Les sources contiennent les données, les calques disent comment les dessiner
-            s.addSource(GeoJsonSource(SOURCE_ZONES, circles))
-            s.addSource(GeoJsonSource(SOURCE_CENTERS, centers))
-
-            val isVisited = Expression.eq(Expression.get("visited"), Expression.literal(1))
-
-            // Couleur selon le type
-            val typeColor = Expression.match(
-                Expression.get("type"),
-                Expression.color(defaultZoneTypeStyle.color),
-                *zoneTypeStyles.map { Expression.stop(it.type, Expression.color(it.color)) }.toTypedArray()
-            )
-
-            // Gris pour les non visitées
-            val gray = Expression.color(android.graphics.Color.parseColor("#9ca3af"))
-
-            // Calque de remplissage des cercles
-            s.addLayer(
-                FillLayer(LAYER_ZONES, SOURCE_ZONES).withProperties(
-                    // visitée = couleur du type, sinon gris
-                    fillColor(Expression.switchCase(isVisited, typeColor, gray)),
-                    fillOpacity(
-                        Expression.switchCase(isVisited, Expression.literal(0.4f), Expression.literal(0.25f))
-                    )
-                )
-            )
-
-            // Calque d'icônes au centre de chaque zone
-            s.addLayer(
-                SymbolLayer(LAYER_ICONS, SOURCE_CENTERS).withProperties(
-                    iconImage(Expression.concat(Expression.literal("zone-icon-"), Expression.get("type"))),
-                    iconSize(0.6f),
-                    iconAllowOverlap(true),
-                    iconIgnorePlacement(true),
-                    iconOpacity(
-                        Expression.switchCase(isVisited, Expression.literal(1f), Expression.literal(0.5f))
-                    )
-                )
-            )
-        } else {
-            // Pas la premiere fois donc on met juste à jour les données
-            circlesSource.setGeoJson(circles)
-            s.getSourceAs<GeoJsonSource>(SOURCE_CENTERS)?.setGeoJson(centers)
-        }
+        ZoneLayers.update(s, viewModel.zones, viewModel.visitedIds)
     }
 
-    DisposableEffect(lifecycleOwner, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) mapView.onStart()
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onPause()
-            mapView.onStop()
-            mapView.onDestroy()
-        }
-    }
-
-    // point bleu
+    // Point bleu de la position de l'utilisateur
     LaunchedEffect(style, hasLocation) {
         val s = style ?: return@LaunchedEffect
         val m = map ?: return@LaunchedEffect
-        if (hasLocation) enableLocation(context, m, s)
+        if (hasLocation) m.showUserLocation(context, s)
     }
 
-    // Listener de clic pour savoir si c sur une zone -> ouvrir zone details
-    val currentOnZoneClick by rememberUpdatedState(onZoneClick)
+    // Clic sur une zone -> détail
+    ZoneClickEffect(map, onZoneClick)
 
-    DisposableEffect(map) {
-        val m = map ?: return@DisposableEffect onDispose {}
+    // ----- Dessin ----- //
 
-        // Appelé à chaque clic sur la carte, doit retourner true (clic géré) ou false (ignoré)
-        val listener = MapLibreMap.OnMapClickListener { latLng ->
-            val point = m.projection.toScreenLocation(latLng) // point d'écran du clic
-
-            // icône ou cercle : les deux sont cliquables
-            val feature = m.queryRenderedFeatures(point, LAYER_ICONS, LAYER_ZONES)
-                .firstOrNull()
-                ?: return@OnMapClickListener false
-
-            // on zone click avec zone id ?
-            feature.getStringProperty("id")?.let { currentOnZoneClick(it) }
-            true
-        }
-
-        m.addOnMapClickListener(listener)
-        onDispose { m.removeOnMapClickListener(listener) }
-    }
+    // ----- UI ----- //
 
     Box(modifier = modifier.fillMaxSize()) {
 
-        // Caarte en fond
+        // Carte en fond
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = {
                 mapView.apply {
-                    getMapAsync { mapLibreMap ->
-                        map = mapLibreMap
-                        mapLibreMap.cameraPosition = CameraPosition.Builder()
-                            .target(LatLng(45.5017, -73.5673)) // Montréal
-                            .zoom(12.0)
-                            .build()
-                        mapLibreMap.setStyle(STYLE_URL) { style = it }
-                    }
+                    loadMap(
+                        styleUrl = STYLE_URL,
+                        onMapReady = { m ->
+                            map = m
+                            m.cameraPosition = CameraPosition.Builder().target(MONTREAL).zoom(12.0).build()
+                        },
+                        onStyleReady = { style = it }
+                    )
                 }
             }
         )
 
-        // Bouton "creer une zone"
+        // Bouton créer une zone
         FloatingActionButton(
             onClick = {
-                val loc = map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.lastKnownLocation
-                if (loc != null) {
-                    onCreateZoneClick(loc.latitude, loc.longitude)
-                } else {
-                    // no gps = center of map
-                    map?.cameraPosition?.target?.let { onCreateZoneClick(it.latitude, it.longitude) }
-                }
+                map?.createZoneTarget()?.let { onCreateZoneClick(it.latitude, it.longitude) }
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -370,48 +181,29 @@ fun MapScreen(
             )
         }
     }
+
+    // ----- UI ----- //
 }
 
-@SuppressLint("MissingPermission")
-private fun enableLocation(context: Context, map: MapLibreMap, style: Style) {
 
-    val locationOptions = LocationComponentOptions.builder(context)
-        .accuracyAlpha(0f) // cache le cercle de précision gris pas beau
-        .build()
+// Écoute les clics sur la carte et renvoie l'id de la zone touchée
+@Composable
+private fun ZoneClickEffect(map: MapLibreMap?, onZoneClick: (String) -> Unit) {
+    // Garde toujours la dernière lambda sans réinstaller le listener
+    val currentOnZoneClick by rememberUpdatedState(onZoneClick)
 
+    DisposableEffect(map) {
+        val m = map ?: return@DisposableEffect onDispose {}
 
-    val options = LocationComponentActivationOptions.builder(context, style)
-        .locationComponentOptions(locationOptions)
-        .useDefaultLocationEngine(true)
-        .build()
-
-    map.locationComponent.apply {
-        activateLocationComponent(options)
-        isLocationComponentEnabled = true
-        renderMode = RenderMode.NORMAL
-        cameraMode = CameraMode.TRACKING
-        zoomWhileTracking(15.0)
-
-        // auto center
-        lastKnownLocation?.let { loc ->
-            map.moveCamera(
-                CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), 15.0)
-            )
+        val listener = MapLibreMap.OnMapClickListener { latLng ->
+            val id = m.zoneIdAt(latLng) ?: return@OnMapClickListener false // rien touché : la carte réagit normalement
+            currentOnZoneClick(id)
+            true // clic consommé
         }
-    }
-}
 
-fun circlePolygon(lat: Double, lng: Double, radiusMeters: Int, steps: Int = 64): Polygon {
-    val d = radiusMeters / 6371008.8
-    val lat1 = Math.toRadians(lat)
-    val lng1 = Math.toRadians(lng)
-    val ring = (0..steps).map { i ->
-        val b = 2 * PI * i / steps
-        val lat2 = asin(sin(lat1) * cos(d) + cos(lat1) * sin(d) * cos(b))
-        val lng2 = lng1 + atan2(sin(b) * sin(d) * cos(lat1), cos(d) - sin(lat1) * sin(lat2))
-        Point.fromLngLat(Math.toDegrees(lng2), Math.toDegrees(lat2))
+        m.addOnMapClickListener(listener)
+        onDispose { m.removeOnMapClickListener(listener) } // évite les doublons de listener
     }
-    return Polygon.fromLngLats(listOf(ring))
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF0A171C)
