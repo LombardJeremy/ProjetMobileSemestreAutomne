@@ -31,8 +31,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
-const val VISITED_PREFS = "visited_local"
+// Appelé par Android quand l'utilisateur entre dans un geofence
 class GeofenceReceiver : BroadcastReceiver() {
+
     override fun onReceive(context: Context, intent: Intent) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
 
@@ -41,56 +42,36 @@ class GeofenceReceiver : BroadcastReceiver() {
             return
         }
 
-        if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
-
+        if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER)
+            return
 
         val app = context.applicationContext
         val names = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val visited = app.getSharedPreferences(VISITED_PREFS, Context.MODE_PRIVATE)
-        val wm = WorkManager.getInstance(app)
+        val notified = app.getSharedPreferences(VISITED_PREFS, Context.MODE_PRIVATE)
 
-        event.triggeringGeofences.orEmpty().forEach { g ->
-            val id = g.requestId
-            Log.d(TAG, "ENTER $id")
+        event.triggeringGeofences.orEmpty().forEach { geofence ->
+            val zoneId = geofence.requestId
+            Log.d(TAG, "ENTER $zoneId")
 
-            // Visite envoyée à Supabase des que le réseau est la (retry automatique)
-            wm.enqueueUniqueWork(
-                "visit-$id", ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequestBuilder<MarkVisitedWorker>()
-                    .setInputData(workDataOf("zoneId" to id))
-                    .setConstraints(
-                        Constraints.Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED).build())
-                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-                    .build()
-            )
+            enqueueVisit(app, zoneId)
 
-            // notif hors réseau
-            if (!visited.getBoolean(id, false)) {
-                visited.edit().putBoolean(id, true).apply()
-                showNotification(app, id.hashCode(), names.getString(id, "Zone") ?: "Zone")
+            // Notification immédiate (même hors ligne), une seule fois par zone
+            if (!notified.getBoolean(zoneId, false)) {
+                notified.edit().putBoolean(zoneId, true).apply()
+                GeofenceNotifier.show(app, zoneId.hashCode(), names.getString(zoneId, "Zone") ?: "Zone")
             }
         }
     }
 
-    private fun showNotification(context: Context, id: Int, zoneName: String) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) { Log.w(TAG, "POST_NOTIFICATIONS refusée"); return }
-
-        val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val notif = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_map)
-            .setContentTitle("Zone à proximité")
-            .setContentText("Tu viens d'entrer dans « $zoneName »")
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+    // Envoie la visite à Supabase dès que le réseau est là (réessai automatique)
+    private fun enqueueVisit(context: Context, zoneId: String) {
+        val request = OneTimeWorkRequestBuilder<MarkVisitedWorker>()
+            .setInputData(workDataOf("zoneId" to zoneId))
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
-        NotificationManagerCompat.from(context).notify(id, notif)
+
+        // KEEP : si une tâche pour cette zone existe déjà, on n'en crée pas une deuxième
+        WorkManager.getInstance(context).enqueueUniqueWork("visit-$zoneId", ExistingWorkPolicy.KEEP, request)
     }
 }

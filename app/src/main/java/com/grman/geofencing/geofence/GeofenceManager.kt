@@ -21,13 +21,8 @@ import com.google.android.gms.location.LocationServices
 import com.grman.geofencing.MainActivity
 import com.grman.geofencing.data.zone.ZoneData
 
-public const val TAG = "GEOFENCE"
-public const val PREFS = "geofence_names"
-public const val CHANNEL_ID = "zones"
-
-private const val STATE_PREFS = "geofence_state"
-
 object GeofenceManager {
+    private const val STATE_PREFS = "geofence_state"
     private fun pendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
             context.applicationContext, 0,

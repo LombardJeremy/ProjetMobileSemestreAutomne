@@ -17,6 +17,7 @@ import com.grman.geofencing.data.zone.PhotoData
 import com.grman.geofencing.data.zone.SupabaseZoneRepository
 import com.grman.geofencing.data.zone.ZoneData
 import com.grman.geofencing.data.zone.ZoneRepository
+import com.grman.geofencing.geofence.TAG
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,16 +27,18 @@ class MapViewModel(
     private val visitRepository: VisitRepository = SupabaseVisitRepository()
 ) : ViewModel() {
 
+    // Toutes les zones (lecture seule depuis l'UI)
     var zones by mutableStateOf<List<ZoneData>>(emptyList())
         private set
 
+    // Ids des zones que l'utilisateur a découvertes
     var visitedIds by mutableStateOf<Set<String>>(emptySet())
         private set
 
     init {
         loadZones()
 
-        // Découverte en direct pendant que la carte est ouverte
+        // Découverte en direct : ajoute l'id émis par markVisited
         viewModelScope.launch {
             VisitEvents.visited.collect { visitedIds = visitedIds + it }
         }
@@ -44,20 +47,17 @@ class MapViewModel(
     fun loadZones() {
         viewModelScope.launch {
 
+            // utilisation de runCatching pour attraper aussi CancellationException
+
             // Get zones
-            try {
-                zones = zoneRepository.getZones()
-                Log.d("MapViewModel", "Zones chargées : ${zones.size}")
-            } catch (e: Exception) {
-                Log.e("MapViewModel", "Erreur chargement zones", e)
-            }
+            runCatching { zoneRepository.getZones() }
+                .onSuccess { zones = it }
+                .onFailure { Log.e(TAG, "Erreur chargement zones", it) }
 
             // Get visited ids
-            try {
-                visitedIds = visitRepository.getVisitedZoneIds().toSet()
-            } catch (e: Exception) {
-                Log.e("MapViewModel", "Erreur chargement visites", e)
-            }
+            runCatching { visitRepository.getVisitedZoneIds().toSet() }
+                .onSuccess { visitedIds = visitedIds + it } // fusion : n'écrase pas une découverte en direct
+                .onFailure { Log.e(TAG, "Erreur chargement visites", it) }
         }
     }
 }
