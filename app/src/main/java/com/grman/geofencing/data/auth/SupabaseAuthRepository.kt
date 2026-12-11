@@ -1,7 +1,6 @@
 
 package com.grman.geofencing.data.auth
 
-import com.grman.geofencing.data.auth.AuthRepository
 import com.grman.geofencing.supabase
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email

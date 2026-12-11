@@ -15,16 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.grman.geofencing.data.zone.NewZoneData
-import com.grman.geofencing.data.zone.PhotoData
 import com.grman.geofencing.data.zone.ZoneData
-import com.grman.geofencing.data.zone.ZoneRepository
 import com.grman.geofencing.items.zone.ZoneDetailsContent
 import com.grman.geofencing.items.zone.ZoneDetailsHeader
 import com.grman.geofencing.items.zone.ZoneErrorMessage
 import com.grman.geofencing.ui.theme.GeoFencingTheme
 import com.grman.geofencing.viewmodels.zone.ZoneDetailsViewModel
-import java.time.temporal.TemporalQueries.zone
 
 @Composable
 fun ZoneDetailsScreen(

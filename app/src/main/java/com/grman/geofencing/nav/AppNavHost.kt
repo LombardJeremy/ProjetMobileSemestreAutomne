@@ -14,7 +14,6 @@ import com.grman.geofencing.screens.map.MapScreen
 import com.grman.geofencing.screens.profile.ProfileScreen
 import com.grman.geofencing.screens.zone.CreateZoneScreen
 import com.grman.geofencing.screens.zone.ZoneDetailsScreen
-import com.grman.geofencing.nav.zoneDetails
 
 @Composable
 fun AppNavHost(

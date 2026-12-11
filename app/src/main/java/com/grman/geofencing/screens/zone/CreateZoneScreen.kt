@@ -16,14 +16,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.grman.geofencing.data.auth.AuthRepository
-import com.grman.geofencing.data.auth.AuthState
 import com.grman.geofencing.data.zone.NewZoneData
 import com.grman.geofencing.data.zone.PhotoData
 import com.grman.geofencing.data.zone.ZoneData
@@ -31,11 +28,8 @@ import com.grman.geofencing.data.zone.ZoneRepository
 import com.grman.geofencing.data.zone.defaultZoneTypeStyle
 import com.grman.geofencing.items.common.AppButton
 import com.grman.geofencing.items.zone.*
-import com.grman.geofencing.screens.profile.ProfileScreen
 import com.grman.geofencing.ui.theme.GeoFencingTheme
-import com.grman.geofencing.viewmodels.profile.ProfileViewModel
 import com.grman.geofencing.viewmodels.zone.CreateZoneViewModel
-import kotlinx.coroutines.flow.flowOf
 import com.grman.geofencing.data.zone.readPhoto
 import com.grman.geofencing.data.zone.zoneTypeStyles
 

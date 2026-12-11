@@ -26,7 +26,6 @@ import com.grman.geofencing.items.profile.CategoryStatsCard
 import com.grman.geofencing.items.profile.DiscoveredZonesCard
 import com.grman.geofencing.items.profile.ProfileHeader
 import com.grman.geofencing.ui.theme.GeoFencingTheme
-import com.grman.geofencing.ui.theme.TealAccent
 import com.grman.geofencing.viewmodels.profile.ProfileViewModel
 import kotlinx.coroutines.flow.flowOf
 
