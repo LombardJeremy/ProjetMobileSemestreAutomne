@@ -75,7 +75,7 @@ fun MapScreen(
 
     // Enregistre les geofences quand les zones changent
     LaunchedEffect(hasLocation, viewModel.zones) {
-        if (hasLocation)
+        if (hasLocation && viewModel.zones.isNotEmpty())
             GeofenceManager.register(context, viewModel.zones)
     }
 

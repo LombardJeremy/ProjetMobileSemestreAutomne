@@ -41,8 +41,8 @@ class GeofenceReceiver : BroadcastReceiver() {
 
             // Notification immédiate (même hors ligne), une seule fois par zone
             if (!notified.getBoolean(zoneId, false)) {
-                notified.edit().putBoolean(zoneId, true).apply()
-                GeofenceNotifier.show(app, zoneId.hashCode(), names.getString(zoneId, "Zone") ?: "Zone")
+                val shown = GeofenceNotifier.show(app, zoneId.hashCode(), names.getString(zoneId, "Zone") ?: "Zone")
+                if (shown) notified.edit().putBoolean(zoneId, true).apply()
             }
         }
     }

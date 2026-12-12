@@ -15,12 +15,16 @@ import com.grman.geofencing.data.zone.ZoneData
 
 object GeofenceManager {
     private const val STATE_PREFS = "geofence_state"
+    private const val SIG_VERSION = 2
+    private const val MIN_RADIUS = 100f
+
     private fun pendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
             context.applicationContext, 0,
             Intent(context.applicationContext, GeofenceReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         )
+
     @SuppressLint("MissingPermission")
     fun register(context: Context, zones: List<ZoneData>, force: Boolean = false) {
         val app = context.applicationContext
@@ -31,7 +35,7 @@ object GeofenceManager {
         val pi = pendingIntent(app)
         val state = app.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
 
-        // Limite Android : 100 geofences par app -> Changé pour test un truc a remettre si besoin
+        // Limite Android : 100 geofences par app
         val limited = zones.sortedBy { it.id }.take(100)
 
         if (limited.isEmpty()) { // toutes les zones supprimées
@@ -45,24 +49,26 @@ object GeofenceManager {
             limited.forEach { putString(it.id, it.name) }
         }.apply()
 
-        val sig = limited.joinToString("|") { "${it.id},${it.latitude},${it.longitude},${it.radius}" }
-            .hashCode().toString()
+        // Signature basée sur le rayon réellement utilisé + une version de la logique
+        val sig = limited.joinToString("|") {
+            "${it.id},${it.latitude},${it.longitude},${it.radius.toFloat().coerceAtLeast(MIN_RADIUS)}"
+        }.plus("|v$SIG_VERSION").hashCode().toString()
+
         if (!force && state.getString("sig", null) == sig) return
 
         val geofences = limited.map { z ->
             Geofence.Builder()
                 .setRequestId(z.id)
-                .setCircularRegion(z.latitude, z.longitude, z.radius.toFloat().coerceAtLeast(100f))
+                .setCircularRegion(z.latitude, z.longitude, z.radius.toFloat().coerceAtLeast(MIN_RADIUS))
                 .setExpirationDuration(Geofence.NEVER_EXPIRE)
                 .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
                 .build()
         }
         val request = GeofencingRequest.Builder()
-            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER) // notifie aussi si on est déjà dedans
+            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
             .addGeofences(geofences)
             .build()
 
-        // On retire les anciens puis on reenregistre la liste à jour
         client.removeGeofences(pi).addOnCompleteListener {
             client.addGeofences(request, pi)
                 .addOnSuccessListener {
@@ -70,7 +76,7 @@ object GeofenceManager {
                     Log.d(TAG, "${geofences.size} zone(s) enregistrée(s)")
                 }
                 .addOnFailureListener {
-                    state.edit().remove("sig").apply() // pour reessayer au prochain appel
+                    state.edit().remove("sig").apply()
                     Log.e(TAG, "Échec addGeofences", it)
                 }
         }

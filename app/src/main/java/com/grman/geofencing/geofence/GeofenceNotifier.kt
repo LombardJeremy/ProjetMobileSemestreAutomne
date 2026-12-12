@@ -18,13 +18,13 @@ import com.grman.geofencing.R
 object GeofenceNotifier {
 
     // Show notification
-    fun show(context: Context, notificationId: Int, zoneName: String) {
+    fun show(context: Context, notificationId: Int, zoneName: String): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) {
             Log.w(TAG, "POST_NOTIFICATIONS refusée")
-            return
+            return false
         }
 
         ensureChannel(context)
@@ -45,6 +45,8 @@ object GeofenceNotifier {
             .build()
 
         NotificationManagerCompat.from(context).notify(notificationId, notification)
+
+        return true
     }
 
 
