@@ -2,9 +2,9 @@
 
 **Idée de base**
 
-L’idée de base était de faire une application de Geofencing pour de la randonnée, sur laquelle les utilisateurs peuvent créer des zones d'intérêts et suivre des chemins pour s’y rendre. 
+L’idée initiale du projet était de développer une application de géofencing dédiée à la randonnée, permettant aux utilisateurs de créer des zones d’intérêt et de suivre des itinéraires pour s’y rendre.
 
-On a finalement réduit notre scope en ne gardant que la partie localisation et geofencing. Dans notre application, chaque utilisateur peut créer une zone d’intérêt que d’autres utilisateurs peuvent consulter en cliquant dessus depuis la map et être notifiés quand ils rentrent dans une nouvelle. todo: mieux reformuler
+Nous avons finalement choisi de réduire le périmètre du projet afin de nous concentrer sur les fonctionnalités de localisation et de géofencing. Dans notre application, chaque utilisateur peut créer des zones d’intérêt que les autres utilisateurs peuvent consulter directement sur la carte en cliquant dessus. Ils peuvent également recevoir des notifications lorsqu’ils pénètrent dans une nouvelle zone d’intérêt.
 
 **Affichage des zones sur la carte :**
 
