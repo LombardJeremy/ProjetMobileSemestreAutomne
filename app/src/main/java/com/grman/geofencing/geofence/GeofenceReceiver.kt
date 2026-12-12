@@ -19,7 +19,9 @@ import java.util.concurrent.TimeUnit
 class GeofenceReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val event = GeofencingEvent.fromIntent(intent) ?: return
+        val event = GeofencingEvent.fromIntent(intent)
+        Log.d(TAG, "onReceive event=$event error=${event?.errorCode} transition=${event?.geofenceTransition} ids=${event?.triggeringGeofences?.map { it.requestId }}")
+        event ?: return
 
         if (event.hasError()) {
             Log.e(TAG, "Erreur geofence code=${event.errorCode}")
