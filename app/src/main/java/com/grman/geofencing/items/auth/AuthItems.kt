@@ -1,5 +1,6 @@
 package com.grman.geofencing.items.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -27,6 +29,8 @@ import com.grman.geofencing.ui.theme.MediumRoundedCornerShape
 import com.grman.geofencing.ui.theme.RedFail
 import com.grman.geofencing.ui.theme.TealAccent
 import com.grman.geofencing.ui.theme.TealContainer
+import androidx.compose.ui.layout.ContentScale
+import com.grman.geofencing.R
 
 // Barre du haut : retour + titre, contenu scrollable et footer
 @Composable
@@ -129,14 +133,18 @@ fun ErrorMessage(message: String?) {
     Spacer(Modifier.height(10.dp))
 }
 
-// Logo: todo custom image ?
 @Composable
 fun LogoBadge(size: Dp = 48.dp) {
     Box(
         modifier = Modifier.size(size).background(TealContainer, MediumRoundedCornerShape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.Filled.MyLocation, null, tint = TealAccent, modifier = Modifier.size(size / 2))
+        Image(
+            painter = painterResource(id = R.drawable.geofencing_logo),
+            contentDescription = "Logo GeoFencing",
+            modifier = Modifier.size(size * 0.75f),
+            contentScale = ContentScale.Fit
+        )
     }
 }
 
@@ -144,10 +152,11 @@ fun LogoBadge(size: Dp = 48.dp) {
 @Composable
 fun LogoHeader(name: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.MyLocation,
-            null,
-            tint = TealAccent,
-            modifier = Modifier.size(28.dp)
+        Image(
+            painter = painterResource(id = R.drawable.geofencing_logo),
+            contentDescription = "Logo GeoFencing",
+            modifier = Modifier.size(28.dp),
+            contentScale = ContentScale.Fit
         )
 
         Spacer(Modifier.width(10.dp))
