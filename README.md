@@ -1,5 +1,13 @@
 **Documentation - Mobile UQAC**
 
+**IMPORTANT**
+
+*A ajouter aux local properties :* 
+
+SUPABASE_URL=https://nsmacbqvvimenygitoyt.supabase.co/
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_Q4GBAQz7aKd5R0UOKoexwA_hGh7uvRM 
+
+
 **Idée de base**
 
 L’idée initiale du projet était de développer une application de géofencing dédiée à la randonnée, permettant aux utilisateurs de créer des zones d’intérêt et de suivre des itinéraires pour s’y rendre.
