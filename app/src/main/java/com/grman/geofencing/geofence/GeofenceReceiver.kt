@@ -33,19 +33,11 @@ class GeofenceReceiver : BroadcastReceiver() {
 
         val app = context.applicationContext
         val names = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val notified = app.getSharedPreferences(VISITED_PREFS, Context.MODE_PRIVATE)
+        val notified = app.getSharedPreferences(NOTIFIED_PREFS, Context.MODE_PRIVATE)
 
         event.triggeringGeofences.orEmpty().forEach { geofence ->
-            val zoneId = geofence.requestId
-            Log.d(TAG, "ENTER $zoneId")
-
-            enqueueVisit(app, zoneId)
-
-            // Notification immédiate (même hors ligne), une seule fois par zone
-            if (!notified.getBoolean(zoneId, false)) {
-                val shown = GeofenceNotifier.show(app, zoneId.hashCode(), names.getString(zoneId, "Zone") ?: "Zone")
-                if (shown) notified.edit().putBoolean(zoneId, true).apply()
-            }
+            Log.d(TAG, "ENTER ${geofence.requestId}")
+            enqueueVisit(context.applicationContext, geofence.requestId)
         }
     }
 

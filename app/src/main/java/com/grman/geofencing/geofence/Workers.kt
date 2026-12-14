@@ -14,10 +14,15 @@ class MarkVisitedWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
         val id = inputData.getString("zoneId") ?: return Result.failure()
         return try {
             runCatching { supabase.auth.awaitInitialization() }
-            if (supabase.auth.currentSessionOrNull() == null) return Result.failure() // pas connecté
-            SupabaseVisitRepository().markVisited(id)
-            applicationContext.getSharedPreferences(VISITED_PREFS, Context.MODE_PRIVATE)
-                .edit().putBoolean(id, true).apply()
+            if (supabase.auth.currentSessionOrNull() == null) return Result.failure()
+
+            val isNew = SupabaseVisitRepository().markVisited(id)
+
+            if (isNew) {
+                val name = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getString(id, null) ?: "Zone"
+                GeofenceNotifier.show(applicationContext, id.hashCode(), name)
+            }
             Result.success()
         } catch (e: Exception) {
             Result.retry()

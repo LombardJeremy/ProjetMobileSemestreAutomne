@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.Geofence
@@ -28,8 +29,19 @@ object GeofenceManager {
     @SuppressLint("MissingPermission")
     fun register(context: Context, zones: List<ZoneData>, force: Boolean = false) {
         val app = context.applicationContext
+
         if (ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED) return
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(
+                app,
+                Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            Log.w(TAG, "Permission localisation arrière-plan refusée")
+            return
+        }
 
         val client = LocationServices.getGeofencingClient(app)
         val pi = pendingIntent(app)
